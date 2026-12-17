@@ -77,7 +77,7 @@ async function readSitemaps(origin, robotsSitemaps, allow, progress, sink = []) 
   }
   if (!found) out.error = 'No se encontró sitemap (robots.txt, /sitemap_index.xml, /sitemap.xml, /wp-sitemap.xml)';
   // Agregado por categoría (nombre del sub-sitemap o primer segmento) e idioma
-  const multi = out.porSitemap.length > 1;
+  const multi = new Set(out.porSitemap.map(x => x.nombre)).size > 1; // si los sub-sitemaps no tienen nombres distintos, se agrupa por ruta
   const agg = new Map(); const pruebas = [];
   for (const { url, sm } of out.urls) {
     let cat; try { cat = multi ? sm : firstSeg(url); } catch { continue; }
