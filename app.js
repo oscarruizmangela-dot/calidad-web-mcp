@@ -244,7 +244,7 @@ async function claude(prompt, { maxTokens = 12000, webSearch = false } = {}) {
     if (!r.ok) { const err = new Error('API de Anthropic: ' + (j.error?.message || 'HTTP ' + r.status)); err.status = r.status; throw err; }
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     const sources = (j.content || []).filter(b => b.type === 'web_search_tool_result').flatMap(b => (Array.isArray(b.content) ? b.content : []).map(x => x.url)).filter(Boolean);
-    return { text, sources, coste: { ...costeDe(j.usage), modelo: j.model || MODEL } };
+    return { text, sources, stop: j.stop_reason, coste: { ...costeDe(j.usage), modelo: j.model || MODEL } };
   } finally { clearTimeout(timer); }
 }
 function compact(R) {
@@ -273,10 +273,21 @@ Responde SOLO con un JSON con esta forma:
 
 Datos medidos (JSON):
 ${JSON.stringify(compact(R))}`;
-  const res = await claude(prompt);
-  registrarLlamada('valoracion', res.coste);
-  const out = parseJson(res.text);
-  if (!Array.isArray(out.criterios)) throw new Error('Valoración incompleta');
+  // La respuesta es larga (bilingüe y, en el objetivo, con pasos de reproducción): margen amplio
+  // y un segundo intento más compacto si llega cortada o no es JSON válido.
+  let out = null, ultimoError = null;
+  for (const intento of [0, 1]) {
+    const extra = intento ? '\n\nIMPORTANTE: tu respuesta anterior llegó cortada o no era JSON válido. Sé más breve: como máximo 8 hallazgos y frases de menos de 20 palabras. Responde SOLO con el JSON, sin texto antes ni después.' : '';
+    const res = await claude(prompt + extra, { maxTokens: 24000 });
+    registrarLlamada('valoracion', res.coste);
+    try {
+      if (res.stop === 'max_tokens') throw new Error('La respuesta de Claude llegó cortada (límite de longitud)');
+      out = parseJson(res.text);
+      if (!Array.isArray(out.criterios)) throw new Error('Valoración incompleta');
+      break;
+    } catch (err) { ultimoError = err; out = null; console.error('IA intento', intento + 1, err.message); }
+  }
+  if (!out) throw ultimoError;
   return out;
 }
 async function empresa(e, R) {
@@ -291,15 +302,22 @@ Campos de sociedad, si existen: razón social, CIF/NIF, constitución, capital s
   try { res = await claude(prompt, { maxTokens: 6000, webSearch: true }); }
   catch (err) { if (err.status === 400) res = await claude(prompt + '\n(Sin búsqueda web disponible: responde solo con lo que sepas con seguridad y marca la fuente como «conocimiento general, no verificado».)', { maxTokens: 6000 }); else throw err; }
   registrarLlamada('empresa', res.coste);
-  const out = parseJson(res.text);
+  let out;
+  try { out = parseJson(res.text); }
+  catch (err) {
+    console.error('empresa: respuesta no JSON, reintento', err.message);
+    const r2 = await claude(prompt + '\n\nIMPORTANTE: responde SOLO con el JSON pedido, sin texto antes ni después.', { maxTokens: 6000 });
+    registrarLlamada('empresa', r2.coste); out = parseJson(r2.text); res.sources = [...(res.sources || []), ...(r2.sources || [])];
+  }
   return { sociedad: (out.sociedad || []).slice(0, 14), hitos: (out.hitos || []).slice(0, 14), competidores: (out.competidores || []).slice(0, 8), fuentesWeb: [...new Set(res.sources)].slice(0, 10) };
 }
 
 // Datos crudos reducidos para la interfaz
 function crudoUI(c) {
   const r = c?.r; if (!r) return null;
-  return { contenido: r.contenido && { ctas: r.contenido.ctas, formularios: r.contenido.formularios, telefonoVisible: r.contenido.telefonoVisible, buscador: r.contenido.buscador },
-    muestreo: r.muestreo && { resumen: r.muestreo.resumen }, enlaces: r.enlaces && { comprobados: r.enlaces.comprobados, rotos: (r.enlaces.rotos || []).slice(0, 20), noVerificados: r.enlaces.noVerificados },
+  return { urlFinal: r.urlFinal || r.url || null,
+    contenido: r.contenido && { ctas: r.contenido.ctas, formularios: r.contenido.formularios, telefonoVisible: r.contenido.telefonoVisible, buscador: r.contenido.buscador },
+    muestreo: r.muestreo && { resumen: r.muestreo.resumen, paginas: (r.muestreo.paginas || []).slice(0, 30).map(x => ({ url: x.url, status: x.status, title: x.title, h1: x.h1, desc: !!x.desc, noindex: !!x.noindex, lang: x.lang })) }, enlaces: r.enlaces && { comprobados: r.enlaces.comprobados, rotos: (r.enlaces.rotos || []).slice(0, 20), noVerificados: r.enlaces.noVerificados },
     seguridad: r.seguridad && { cabeceras: r.seguridad.cabeceras, httpRedirigeAHttps: r.seguridad.httpRedirigeAHttps }, home: r.home && { zoomBloqueado: r.home.zoomBloqueado, cms: r.home.cms },
     blog: r.blog && { url: r.blog.url, title: r.blog.title, h1: r.blog.h1, desc: r.blog.desc, sitemap: r.blog.sitemap && { total: r.blog.sitemap.total }, fechasRecientes: r.blog.fechasRecientes }, limites: r.limites };
 }

@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calidad web · benchmark</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230176D3'/%3E%3Cpath d='M22 66a28 28 0 0 1 56 0' fill='none' stroke='%23fff' stroke-width='9' stroke-linecap='round'/%3E%3Cpath d='M50 66 66 42' stroke='%23fff' stroke-width='8' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='66' r='7' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0176D3">
 <style>
 :root{color-scheme:light dark;
 --brand:#0176D3;--brand-d:#014486;--navy:light-dark(#032D60,#9fc6ff);--sky:#1B96FF;
@@ -23,6 +25,8 @@ p{margin:0}a{color:var(--brand)}button,input,select,textarea{font:inherit;font-s
 .sub{color:var(--mut);font-size:.88rem}
 .scroll{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.webv{margin:6px 0 0;font-size:14px;color:var(--mut)}.webv b{color:var(--ink)}
+details.pgs{margin-top:10px}details.pgs summary{cursor:pointer;color:var(--brand);font-weight:600}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -354,15 +358,16 @@ function renderEnts(){
 function renderTabs(){
  $('tabs').innerHTML=STEPS.map((s,i)=>`<button type="button" class="tab${i<S.tab?' done':''}" role="tab" id="tab${i}" aria-selected="${i===S.tab}" aria-controls="pane${i}" data-tab="${i}"><b>${i+1}</b>${esc(nm(s))}</button>`).join('');
 }
-function head(i){const s=STEPS[i];return `<div><h2>${i+1} · ${esc(nm(s))}</h2><p class="q">${esc(L==='ca'?s.qca:s.qes)}</p></div>`}
+function head(i){const s=STEPS[i],o=obj(),u=o?(S.crudo[o.id]?.urlFinal||o.url):'';return `<div><h2>${i+1} · ${esc(nm(s))}</h2><p class="q">${esc(L==='ca'?s.qca:s.qes)}</p>${o&&i<6?`<p class="webv">${L==='ca'?'Web analitzat':'Web analizada'}: <b>${esc(o.nombre)}</b> · ${link(u)}</p>`:''}</div>`}
 function critTable(a,paso){
  const rows=CRITS.filter(c=>c.paso===paso).map(c=>{const x=(a?.criterios||[]).find(y=>y.id===c.id);return `<tr><td><b>${esc(nm(c))}</b> <span class="sub">${c.id}</span></td><td>${pEst(x?.estado||'No medido')}</td><td>${esc(tx(x?.evidencia))}</td></tr>`}).join('');
  return `<div class="card scroll"><table class="stack"><thead><tr><th>${t('criterio')}</th><th>${t('estado')}</th><th>${t('queComprobado')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function hallTable(eid,list,full){
  if(!list.length)return `<p class="sub">${t('sinHall')}</p>`;
- return `<div class="scroll"><table class="stack"><thead><tr><th>${t('id')}</th><th>${t('hallazgo')}</th><th>${t('sev')}</th>${full?`<th>${t('plazo')}</th>`:''}<th>${t('accion')}</th></tr></thead><tbody>${list.map(h=>`<tr><td><button type="button" class="idb" data-det="${esc(eid)}|${esc(h.id)}">${esc(h.id)}</button></td><td>${esc(tx(h.hallazgo))}</td><td>${pSev(h.severidad)}</td>${full?`<td>${esc(t(h.plazo||''))}</td>`:''}<td>${esc(tx(h.accion))}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<div class="scroll"><table class="stack"><thead><tr><th>${t('id')}</th><th>${t('hallazgo')}</th><th>${t('donde')}</th><th>${t('sev')}</th>${full?`<th>${t('plazo')}</th>`:''}<th>${t('accion')}</th></tr></thead><tbody>${list.map(h=>`<tr><td><button type="button" class="idb" data-det="${esc(eid)}|${esc(h.id)}">${esc(h.id)}</button></td><td>${esc(tx(h.hallazgo))}</td><td class="sub">${dondeLink(eid,h.donde)}</td><td>${pSev(h.severidad)}</td>${full?`<td>${esc(t(h.plazo||''))}</td>`:''}<td>${esc(tx(h.accion))}</td></tr>`).join('')}</tbody></table></div>`;
 }
+function dondeLink(eid,d){if(!d)return'—';const e=S.entidades[eid];if(/^\//.test(d)&&e){try{const base=S.crudo[eid]?.urlFinal||e.url;return link(new URL(d,base).href)}catch(x){}}return /^https?:/.test(d)?link(d):esc(d)}
 function stepHall(a,paso,eid){const l=(a?.hallazgos||[]).filter(h=>+h.paso===paso);return `<div class="card"><h3>${t('hallPaso')}</h3>${hallTable(eid,l,true)}</div>`}
 
 function pane1(o,a){
@@ -379,7 +384,8 @@ function pane2(o,a){
 function pane3(o,a){
  const c=S.crudo[o.id]?.contenido;
  const ctas=(c?.ctas||[]).filter(x=>x.veces>1).slice(0,8);
- return head(2)+critTable(a,3)+(c?`<div class="two"><div class="card"><h3>${L==='ca'?'Textos d\'enllaç repetits a la home':'Textos de enlace repetidos en la home'}</h3><div class="bars">${ctas.map(x=>bar(x.texto,x.veces,Math.max(...ctas.map(y=>y.veces)),'var(--c2)',x.veces+'×')).join('')||'<p class="sub">—</p>'}</div></div>
+ const hu=S.crudo[o.id]?.urlFinal||o.url;
+ return head(2)+critTable(a,3)+(c?`<p class="sub" style="margin:0 0 8px">${L==='ca'?'Mesures fetes a la pàgina d\'inici':'Mediciones hechas en la página de inicio'}: ${link(hu)}</p><div class="two"><div class="card"><h3>${L==='ca'?'Textos d\'enllaç repetits a la home':'Textos de enlace repetidos en la home'}</h3><div class="bars">${ctas.map(x=>bar(x.texto,x.veces,Math.max(...ctas.map(y=>y.veces)),'var(--c2)',x.veces+'×')).join('')||'<p class="sub">—</p>'}</div></div>
  <div class="card"><h3>${L==='ca'?'Formularis a la home':'Formularios en la home'}</h3>${(c.formularios||[]).length?c.formularios.map(f=>`<p>${f.campos} ${L==='ca'?'camps':'campos'} · ${f.sinEtiqueta} ${L==='ca'?'sense etiqueta':'sin etiqueta'} · ${f.consentimiento?(L==='ca'?'amb consentiment':'con consentimiento'):(L==='ca'?'sense consentiment visible':'sin consentimiento visible')}</p>`).join(''):`<p class="sub">${L==='ca'?'Cap formulari a la home.':'Ningún formulario en la home.'}</p>`}<p class="sub">${L==='ca'?'Telèfon visible: ':'Teléfono visible: '}${c.telefonoVisible?'✓':'✗'} · ${L==='ca'?'Cercador: ':'Buscador: '}${c.buscador?'✓':'✗'}</p></div></div>`:'')+stepHall(a,3,o.id);
 }
 function bar(label,v,max,color,txt){return `<div class="brow"><span>${esc(label)}</span><span class="bt"><i style="width:${max?Math.max(2,v/max*100):0}%;background:${color}"></i></span><b class="num" style="text-align:right">${esc(txt??v)}</b><span></span></div>`}
@@ -390,7 +396,7 @@ function pane4(o,a){
  return head(3)+critTable(a,4)+`<div class="card"><div class="bar"><h3>${t('sitemap')}</h3><div class="seg">${['todos',...langs].map(l=>`<button type="button" class="chip${S.flt===l?' on':''}" data-flt="${esc(l)}" style="${S.flt===l?'background:var(--navy);color:var(--card)':''}">${esc(l==='todos'?t('todos'):l)}</button>`).join('')}</div></div>
  ${sm.length?`<div class="bars">${f.slice(0,14).map(x=>bar(tx(x.categoria)+' · '+x.idioma,x.paginas,mx,x.limpieza==='Revisar'?'var(--bad)':'var(--brand)')).join('')}</div>
  <div class="scroll"><table class="stack"><thead><tr><th>${t('categoria')}</th><th>${t('idioma')}</th><th class="num">${t('paginas')}</th><th>${t('limpieza')}</th><th>${t('ejemplos')}</th></tr></thead><tbody>${f.map(x=>`<tr><td>${esc(tx(x.categoria))}</td><td>${esc(x.idioma)}</td><td class="num">${x.paginas}</td><td><span class="pill ${x.limpieza==='Revisar'?'p-bad':'p-ok'}">${esc(t(x.limpieza))}</span></td><td class="sub">${esc(Array.isArray(x.ejemplos)?x.ejemplos.join(', '):x.ejemplos)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="sub">${L==='ca'?'Sense sitemap llegit.':'Sin sitemap leído.'}</p>`}</div>`+
- (mr?`<div class="card"><h3>${t('seoMuestra')}</h3><div class="kpis">${[[mr.paginas,L==='ca'?'pàgines mostrejades':'páginas muestreadas'],[mr.sinDescripcion,L==='ca'?'sense meta description':'sin meta description'],[mr.sinH1,L==='ca'?'sense H1':'sin H1'],[mr.variosH1,L==='ca'?'amb diversos H1':'con varios H1'],[mr.canonicaOtroDominio.length,L==='ca'?'canònica a un altre domini':'canónica a otro dominio'],[mr.noindex.length,'noindex'],[(r.enlaces?.rotos||[]).length+' / '+(r.enlaces?.comprobados||0),L==='ca'?'enllaços interns trencats':'enlaces internos rotos']].map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('')}</div>${(r.enlaces?.rotos||[]).length?`<p class="sub">${L==='ca'?'Trencats: ':'Rotos: '}${r.enlaces.rotos.slice(0,6).map(x=>esc(x.url.replace(/^https?:\/\/[^/]+/,''))+' ('+esc(x.status)+')').join(' · ')}</p>`:''}</div>`:'')+stepHall(a,4,o.id);
+ (mr?`<div class="card"><h3>${t('seoMuestra')}</h3><div class="kpis">${[[mr.paginas,L==='ca'?'pàgines mostrejades':'páginas muestreadas'],[mr.sinDescripcion,L==='ca'?'sense meta description':'sin meta description'],[mr.sinH1,L==='ca'?'sense H1':'sin H1'],[mr.variosH1,L==='ca'?'amb diversos H1':'con varios H1'],[mr.canonicaOtroDominio.length,L==='ca'?'canònica a un altre domini':'canónica a otro dominio'],[mr.noindex.length,'noindex'],[(r.enlaces?.rotos||[]).length+' / '+(r.enlaces?.comprobados||0),L==='ca'?'enllaços interns trencats':'enlaces internos rotos']].map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('')}</div>${(r.enlaces?.rotos||[]).length?`<p class="sub">${L==='ca'?'Trencats: ':'Rotos: '}${r.enlaces.rotos.slice(0,6).map(x=>esc(x.url.replace(/^https?:\/\/[^/]+/,''))+' ('+esc(x.status)+')').join(' · ')}</p>`:''}${(r.muestreo?.paginas||[]).length?`<details class="pgs"><summary>${L==='ca'?'Veure les pàgines mostrejades':'Ver las páginas muestreadas'} (${r.muestreo.paginas.length})</summary><div class="scroll"><table class="stack"><thead><tr><th>${L==='ca'?'Pàgina':'Página'}</th><th>${L==='ca'?'Títol':'Título'}</th><th class="num">HTTP</th><th>H1</th><th>Description</th><th>${L==='ca'?'Idioma':'Idioma'}</th></tr></thead><tbody>${r.muestreo.paginas.map(x=>`<tr><td>${link(x.url)}${x.noindex?' <span class="pill p-bad">noindex</span>':''}</td><td>${esc(x.title||'—')}</td><td class="num">${esc(x.status??'')}</td><td>${x.h1===0?'<span class="pill p-bad">0</span>':x.h1>1?`<span class="pill p-bad">${x.h1}</span>`:'✓'}</td><td>${x.desc?'✓':'<span class="pill p-bad">✗</span>'}</td><td>${esc(x.lang||'—')}</td></tr>`).join('')}</tbody></table></div></details>`:''}</div>`:'')+stepHall(a,4,o.id);
 }
 function pane5(o,a){
  const m=a?.metricas,r=S.crudo[o.id];
