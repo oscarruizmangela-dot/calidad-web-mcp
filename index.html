@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calidad web · benchmark</title>
+<style>
+:root{color-scheme:light dark;
+--brand:#0176D3;--brand-d:#014486;--navy:light-dark(#032D60,#9fc6ff);--sky:#1B96FF;
+--bg:light-dark(#F3F3F3,#0d1620);--card:light-dark(#FFFFFF,#15212e);--line:light-dark(#E5E5E5,#26384b);
+--ink:light-dark(#181818,#e8eef5);--mut:light-dark(#5C5C5C,#a7b4c2);
+--ok:light-dark(#2E844A,#5cc07c);--warn:light-dark(#DD7A01,#f3a340);--bad:light-dark(#BA0517,#ff6b6b);
+--okb:light-dark(#e6f4ea,#173826);--warnb:light-dark(#fef1e0,#3d2a10);--badb:light-dark(#fde7e9,#401a1e);--soft:light-dark(#eef5fc,#1b2c3f);
+--c1:#0176D3;--c2:#8E5CF7;--c3:#FF5D2D;--c4:#0B827C;--c5:#E9B800;--c6:#5C6BC0;--c7:#7A8B99}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "Salesforce Sans",-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15}h2{font-size:1.15rem;color:var(--navy)}h3{font-size:1rem;color:var(--navy)}
+p{margin:0}a{color:var(--brand)}button,input,select,textarea{font:inherit;font-size:16px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 2px rgba(0,0,0,.06);padding:18px;display:grid;gap:12px}
+.sub{color:var(--mut);font-size:.88rem}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{background:linear-gradient(135deg,#032D60 0%,#0176D3 62%,#1B96FF 100%);color:#fff}
+.top .wrap{padding-block:14px 26px;gap:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.brand{font-weight:700;letter-spacing:.01em;display:flex;gap:8px;align-items:center}
+.brand svg{width:26px;height:26px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.top select,.top .chip{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 12px;min-height:40px}
+.top select option{color:#181818}
+.chip{cursor:pointer;border-radius:999px;padding:6px 12px;min-height:40px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.chip.on{background:#fff;color:#014486;font-weight:700}
+.hero{display:grid;gap:10px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:end}
+@media(max-width:780px){.hero{grid-template-columns:minmax(0,1fr)}}
+.kick{font-size:.78rem;font-weight:700;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;justify-self:start}
+.hero h1{font-size:clamp(1.9rem,4.4vw,2.9rem);font-weight:700;letter-spacing:-.01em}
+.hero .sub{color:rgba(255,255,255,.85)}
+.lede{font-size:1.05rem;max-width:62ch}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.big div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:12px}
+.big b{display:block;font-size:2.3rem;font-weight:300;line-height:1.05;font-variant-numeric:tabular-nums}
+.big span{font-size:.8rem;color:rgba(255,255,255,.85)}
+</style>
+<header class="top">
+ <div class="wrap">
+  <div class="bar">
+   <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M9 17l4.5 4.5L23 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="app">Calidad web · benchmark</span></div>
+   <div class="ctl">
+    <label class="sr" for="proj" data-t="proyecto">Proyecto</label>
+    <select id="proj" aria-label="Proyecto"></select>
+    <button type="button" class="chip" id="langEs" aria-pressed="true">Castellano</button>
+    <button type="button" class="chip" id="langCa" aria-pressed="false">Català</button>
+    <button type="button" class="chip" id="btnLogout" title="Salir"><span id="userName"></span> · <span data-t="salir">Salir</span></button>
+   </div>
+  </div>
+  <div class="hero">
+   <div style="display:grid;gap:10px">
+    <span class="kick" id="heroKick"></span>
+    <h1 id="heroTitle">Calidad web</h1>
+    <p class="sub" id="heroSub"></p>
+    <p class="lede" id="heroLede"></p>
+   </div>
+   <div class="big" id="heroBig"></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.btn{min-height:40px;padding:7px 14px;border-radius:8px;border:1px solid var(--brand);background:var(--brand);color:#fff;cursor:pointer;font-weight:600}
+.btn.sec{background:var(--card);color:var(--brand)}
+.btn.ghost{border-color:var(--line);background:transparent;color:var(--ink);font-weight:500}
+.btn.danger{border-color:var(--bad);background:transparent;color:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:.85rem}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.pill{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.78rem;font-weight:700;white-space:nowrap}
+.p-ok{background:var(--okb);color:var(--ok)}.p-warn{background:var(--warnb);color:var(--warn)}.p-bad{background:var(--badb);color:var(--bad)}.p-mut{background:var(--soft);color:var(--mut)}.p-info{background:var(--soft);color:var(--brand)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.78rem;color:var(--mut);font-weight:700}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.ents td{vertical-align:middle}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+@media(max-width:700px){.add{grid-template-columns:minmax(0,1fr)}}
+.fld{display:grid;gap:4px;font-size:.8rem;color:var(--mut)}
+.fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;background:var(--card);color:var(--ink)}
+.note{border-left:4px solid var(--warn);background:var(--warnb);padding:10px 12px;border-radius:6px;font-size:.88rem}
+.note.info{border-color:var(--brand);background:var(--soft)}
+.note.bad{border-color:var(--bad);background:var(--badb)}
+.prog{font-size:.82rem;color:var(--brand)}
+.prog::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:6px;animation:pul 1s infinite alternate}
+@keyframes pul{to{opacity:.2}}
+.star{color:var(--warn);font-weight:700}
+.stack td{}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:.75rem}.stack td:empty{display:none}}
+</style>
+<main class="wrap">
+ <section class="card" id="entPanel" aria-labelledby="entH">
+  <div class="bar"><h2 id="entH" data-t="entidades">Entidades del proyecto</h2><div class="acts"><button type="button" class="btn sm sec" id="btnAll" data-t="analizarPend">Analizar pendientes</button><button type="button" class="btn sm ghost" id="btnNewProj" data-t="nuevoProyecto">Nuevo proyecto</button><button type="button" class="btn sm ghost" id="btnExport" data-t="exportar">Exportar JSON</button><button type="button" class="btn sm danger" id="btnDelProj" data-t="borrarProyecto">Borrar proyecto</button><label class="btn sm ghost" style="display:inline-flex;align-items:center"><span data-t="importar">Importar JSON</span><input type="file" id="impFile" accept="application/json,.json" class="sr"></label></div></div>
+  <div id="sysNote"></div>
+  <div class="scroll"><table class="ents stack" id="entTable"><thead><tr><th data-t="entidad">Entidad</th><th data-t="rol">Rol</th><th data-t="estado">Estado</th><th class="num" data-t="nota">Nota</th><th data-t="metodo">Método</th><th data-t="acciones">Acciones</th></tr></thead><tbody></tbody></table></div>
+  <form class="add" id="addForm" autocomplete="off">
+   <label class="fld"><span data-t="urlWeb">URL de la web</span><input id="addUrl" type="url" inputmode="url" placeholder="https://www.ejemplo.com" required></label>
+   <label class="fld"><span data-t="nombreOpc">Nombre (opcional)</span><input id="addName" type="text" maxlength="60"></label>
+   <label class="fld"><span data-t="rol">Rol</span><select id="addRol"><option value="referencia" data-t="referencia">Referencia</option><option value="objetivo" data-t="objetivo">Objetivo</option></select></label>
+   <button class="btn" type="submit" data-t="anadir">Añadir</button>
+  </form>
+  <form class="add" id="projForm" hidden autocomplete="off">
+   <label class="fld"><span data-t="nombreProyecto">Nombre del proyecto</span><input id="projName" type="text" maxlength="60" required></label>
+   <label class="fld"><span data-t="urlObjetivo">URL objetivo</span><input id="projUrl" type="url" inputmode="url" placeholder="https://www.ejemplo.com" required></label>
+   <span></span>
+   <div class="acts"><button class="btn" type="submit" data-t="crear">Crear</button><button class="btn ghost" type="button" id="projCancel" data-t="cancelar">Cancelar</button></div>
+  </form>
+  <details><summary class="sub" data-t="setupTit">Cómo se conecta el motor de medición</summary><div class="sub" style="padding-top:8px;display:grid;gap:6px" id="setupBody"></div></details>
+ </section>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
+.tab{flex:none;scroll-snap-align:start;min-height:42px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.tab b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--brand);font-size:.78rem}
+.tab.done b{background:var(--brand);color:#fff}
+.tab[aria-selected=true]{background:var(--navy);color:var(--card);border-color:var(--navy)}
+.tab[aria-selected=true] b{background:#fff;color:#014486}
+.pane{display:grid;gap:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+.q{color:var(--mut);font-size:.92rem;margin-top:4px}
+.bars{display:grid;gap:8px}
+.brow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em auto;gap:8px;align-items:center;font-size:.88rem}
+@media(max-width:560px){.brow{grid-template-columns:minmax(0,1fr) 3em auto}.brow .bt{grid-column:1/-1}}
+.bt{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.bt i{display:block;height:100%;border-radius:6px}
+.idb{background:none;border:0;padding:0;color:var(--brand);font-weight:700;cursor:pointer;text-decoration:underline;min-height:32px}
+.tl{display:grid;gap:0;border-left:3px solid var(--brand);margin-left:6px}
+.tl div{padding:4px 0 10px 14px;position:relative;font-size:.9rem}.tl div::before{content:"";position:absolute;left:-8px;top:9px;width:13px;height:13px;border-radius:50%;background:var(--card);border:3px solid var(--brand)}
+.tl b{color:var(--navy);font-variant-numeric:tabular-nums;margin-right:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-top:4px solid var(--brand);border-radius:8px;padding:12px;background:var(--card)}
+.kpi b{display:block;font-size:1.9rem;font-weight:300;color:var(--navy);line-height:1.1}
+.kpi span{font-size:.8rem;color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+svg text{fill:var(--ink);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:.82rem}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+</style>
+ <nav class="tabs" role="tablist" id="tabs" aria-label="Pasos"></nav>
+ <div id="panes"></div>
+ <section class="card"><p class="sub" id="foot"></p></section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(3,45,96,.45);display:grid;place-items:center;padding:16px;z-index:20}
+.modal[hidden]{display:none}
+.mbox{background:var(--card);color:var(--ink);border-radius:12px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:20px;display:grid;gap:12px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.mgrid div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:.85rem}
+.mgrid b{display:block;font-size:.72rem;color:var(--mut)}
+.msec h3{margin-bottom:4px}
+</style>
+<div class="modal" id="login" hidden><form class="mbox" id="loginForm" style="max-width:420px" autocomplete="on">
+ <h2>Calidad web · benchmark</h2><p class="sub">Acceso del equipo · Accés de l'equip</p>
+ <label class="fld"><span>Nombre · Nom</span><input id="loginName" name="username" autocomplete="username" maxlength="40" required></label>
+ <label class="fld"><span>Contraseña del equipo · Contrasenya de l'equip</span><input id="loginPass" name="password" type="password" autocomplete="current-password" required></label>
+ <button class="btn" type="submit">Entrar</button><p class="sub" id="loginMsg" role="alert"></p></form></div>
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mTitle" id="mbox"></div></div>
+
+<script>
+{
+// ====================== catálogos ======================
+
+const AREAS=[
+ {id:'valor',es:'Propuesta de valor',ca:'Proposta de valor',m:0,c:['Propuesta','Proposta']},
+ {id:'credibilidad',es:'Credibilidad y prueba social',ca:'Credibilitat i prova social',m:0,c:['Credibilidad','Credibilitat']},
+ {id:'idiomas',es:'Idiomas y localización',ca:'Idiomes i localització',m:1,c:['Idiomas','Idiomes']},
+ {id:'navegacion',es:'Navegación y arquitectura',ca:'Navegació i arquitectura',m:0,c:['Navegación','Navegació']},
+ {id:'contenido',es:'Contenido y redacción',ca:'Contingut i redacció',m:0,c:['Contenido','Contingut']},
+ {id:'seo_onpage',es:'SEO on-page',ca:'SEO on-page',m:1,c:['SEO on-page','SEO on-page']},
+ {id:'conversion',es:'Conversión',ca:'Conversió',m:0,c:['Conversión','Conversió']},
+ {id:'blog',es:'Blog y contenidos',ca:'Blog i continguts',m:0,c:['Blog','Blog']},
+ {id:'seo_tecnico',es:'SEO técnico',ca:'SEO tècnic',m:1,c:['SEO técnico','SEO tècnic']},
+ {id:'accesibilidad',es:'Accesibilidad',ca:'Accessibilitat',m:1,c:['Accesibilidad','Accessibilitat']}];
+const CRITS=[
+ {id:'C01',paso:1,b:'F',es:'Autoridad',ca:'Autoritat'},{id:'C02',paso:1,b:'F',es:'Audiencia',ca:'Audiència'},{id:'C06',paso:1,b:'F',es:'Condiciones de uso',ca:"Condicions d'ús"},
+ {id:'C03',paso:2,b:'F',es:'Actualización',ca:'Actualització'},{id:'C04',paso:2,b:'F',es:'Objetividad',ca:'Objectivitat'},{id:'C05',paso:2,b:'F',es:'Contenido',ca:'Contingut'},
+ {id:'C07',paso:3,b:'U',es:'Usabilidad',ca:'Usabilitat'},{id:'C08',paso:3,b:'U',es:'Diseño adaptable',ca:'Disseny adaptable'},{id:'C13',paso:3,b:'U',es:'Claridad y CTA',ca:'Claredat i CTA'},{id:'C14',paso:3,b:'U',es:'Formularios y botones',ca:'Formularis i botons'},
+ {id:'C10',paso:4,b:'U',es:'Enlaces',ca:'Enllaços'},{id:'C11',paso:4,b:'U',es:'SEO básico',ca:'SEO bàsic'},
+ {id:'C09',paso:5,b:'U',es:'Velocidad de carga',ca:'Velocitat de càrrega'},{id:'C12',paso:5,b:'U',es:'Accesibilidad y seguridad',ca:'Accessibilitat i seguretat'}];
+const STEPS=[
+ {es:'Quién está detrás',ca:'Qui hi ha al darrere',qes:'Autoridad, audiencia y condiciones de uso: fiabilidad de la información.',qca:"Autoritat, audiència i condicions d'ús: fiabilitat de la informació."},
+ {es:'Qué cuenta',ca:'Què explica',qes:'Qué ofrece, cómo lo comunica y si está al día.',qca:'Què ofereix, com ho comunica i si està al dia.'},
+ {es:'Cómo se recorre',ca:'Com es recorre',qes:'Navegación, diseño adaptable, claridad, llamadas a la acción y formularios.',qca:"Navegació, disseny adaptable, claredat, crides a l'acció i formularis."},
+ {es:'Cómo se encuentra',ca:'Com es troba',qes:'Sitemaps, enlaces y SEO básico.',qca:'Sitemaps, enllaços i SEO bàsic.'},
+ {es:'Qué tan sólida es',ca:'Com de sòlid és',qes:'Velocidad, accesibilidad y seguridad, con mediciones automáticas.',qca:'Velocitat, accessibilitat i seguretat, amb mesuraments automàtics.'},
+ {es:'Qué hacer ahora',ca:'Què fer ara',qes:'Puntuación por área, prioridades y plan de acción.',qca:"Puntuació per àrea, prioritats i pla d'acció."},
+ {es:'Benchmark',ca:'Benchmark',qes:'Cómo estamos frente a las webs de referencia, con el mismo método.',qca:'Com estem davant dels webs de referència, amb el mateix mètode.'}];
+const T={
+ app:['Calidad web · benchmark','Qualitat web · benchmark'],proyecto:['Proyecto','Projecte'],entidades:['Entidades del proyecto','Entitats del projecte'],
+ analizarPend:['Analizar pendientes','Analitzar pendents'],nuevoProyecto:['Nuevo proyecto','Projecte nou'],entidad:['Entidad','Entitat'],rol:['Rol','Rol'],estado:['Estado','Estat'],
+ nota:['Nota','Nota'],metodo:['Método','Mètode'],acciones:['Acciones','Accions'],urlWeb:['URL de la web','URL del web'],nombreOpc:['Nombre (opcional)','Nom (opcional)'],
+ referencia:['Referencia','Referència'],objetivo:['Objetivo','Objectiu'],anadir:['Añadir','Afegir'],nombreProyecto:['Nombre del proyecto','Nom del projecte'],urlObjetivo:['URL objetivo','URL objectiu'],
+ crear:['Crear','Crear'],salir:['Salir','Sortir'],borrarProyecto:['Borrar proyecto','Esborrar projecte'],descargarInforme:['Descargar informe (.md)','Descarregar informe (.md)'],exportar:['Exportar JSON','Exportar JSON'],importar:['Importar JSON','Importar JSON'],cancelar:['Cancelar','Cancel·lar'],setupTit:['Cómo se conecta el motor de medición','Com es connecta el motor de mesurament'],
+ analizar:['Analizar','Analitzar'],reanalizar:['Repetir','Repetir'],revalorar:['Revalorar','Revalorar'],hacerObj:['Hacer objetivo','Fer objectiu'],borrar:['Borrar','Esborrar'],seguro:['¿Seguro?','Segur?'],
+ e_pendiente:['Pendiente','Pendent'],e_analizando:['Analizando','Analitzant'],e_valorando:['Valorando con IA','Valorant amb IA'],e_analizada:['Analizada','Analitzada'],e_no_accesible:['No accesible','No accessible'],e_error:['Error','Error'],
+ m_traspaso:['Navegador + WAVE (16/12/2026)','Navegador + WAVE (16/12/2026)'],m_motor:['Motor + axe-core','Motor + axe-core'],
+ criterio:['Criterio','Criteri'],queComprobado:['Qué se ha comprobado','Què s\'ha comprovat'],Cubierto:['Cubierto','Cobert'],Parcial:['Parcial','Parcial'],'No medido':['No medido','No mesurat'],
+ Alta:['Alta','Alta'],Media:['Media','Mitjana'],Baja:['Baja','Baixa'],'Rápida':['Rápida','Ràpida'],'Corto plazo':['Corto plazo','Curt termini'],'Estratégico':['Estratégico','Estratègic'],
+ Alto:['Alto','Alt'],Medio:['Medio','Mitjà'],Bajo:['Bajo','Baix'],
+ hallPaso:['Hallazgos de este paso','Troballes d\'aquest pas'],sinHall:['Sin hallazgos en este paso.','Sense troballes en aquest pas.'],
+ id:['Id','Id'],sev:['Severidad','Severitat'],hallazgo:['Hallazgo','Troballa'],accion:['Acción','Acció'],plazo:['Plazo','Termini'],donde:['Dónde','On'],area:['Área','Àrea'],
+ sociedad:['Datos de la sociedad','Dades de la societat'],dato:['Dato','Dada'],valor:['Valor','Valor'],fuente:['Fuente','Font'],trayectoria:['Trayectoria','Trajectòria'],
+ perfil:['Perfil','Perfil'],blog:['Blog','Blog'],sitemap:['Sitemaps por categoría e idioma','Sitemaps per categoria i idioma'],categoria:['Categoría','Categoria'],idioma:['Idioma','Idioma'],paginas:['Páginas','Pàgines'],limpieza:['Limpieza','Neteja'],ejemplos:['Ejemplos','Exemples'],todos:['Todos','Tots'],
+ Mantener:['Mantener','Mantenir'],Revisar:['Revisar','Revisar'],
+ seoMuestra:['SEO en las páginas muestreadas','SEO a les pàgines mostrejades'],mediciones:['Mediciones automáticas','Mesuraments automàtics'],
+ puntArea:['Puntuación por área','Puntuació per àrea'],matriz:['Prioridad: impacto frente a esfuerzo','Prioritat: impacte davant d\'esforç'],plan:['Plan de acción','Pla d\'acció'],competencia:['Competencia posible','Competència possible'],
+ impacto:['Impacto','Impacte'],esfuerzo:['Esfuerzo','Esforç'],medicion:['medición','mesurament'],criterioAn:['criterio','criteri'],revisado:['revisado','revisat'],editar:['Editar','Editar'],
+ solo:['Solo','Sol'],comparado:['Comparado','Comparat'],resumen:['Resumen','Resum'],notaMedia:['Nota media','Nota mitjana'],critFondo:['Criterios a fondo / en parte / no medidos','Criteris a fons / en part / no mesurats'],hallAltos:['Hallazgos (altos)','Troballes (altes)'],
+ areasRef:['Áreas por referencia','Àrees per referència'],critRef:['Criterios por referencia','Criteris per referència'],hallRef:['Hallazgos de la referencia','Troballes de la referència'],
+ reproducir:['Cómo reproducirlo','Com reproduir-ho'],pasosCorr:['Cómo corregirlo','Com corregir-ho'],verif:['Cómo comprobar que está arreglado','Com comprovar que està arreglat'],copiarInc:['Copiar incidencia','Copiar incidència'],copiado:['Copiado','Copiat'],cerrar:['Cerrar','Tancar'],guardar:['Guardar','Desar'],
+ sinObjetivo:['Este proyecto aún no tiene entidad objetivo analizada.','Aquest projecte encara no té entitat objectiu analitzada.'],
+ copiarInforme:['Copiar informe (Markdown)','Copiar informe (Markdown)'],
+ rapida:['Acciones rápidas (1–2 semanas)','Accions ràpides (1–2 setmanes)'],corto:['Corto plazo (1–3 meses)','Curt termini (1–3 mesos)'],estrat:['Estratégico (3–6 meses)','Estratègic (3–6 mesos)'],
+ empresa:['Empresa','Empresa'],tipo:['Tipo','Tipus'],solape:['Solape','Solapament'],oferta:['Oferta','Oferta'],
+ obs:['Seguridad (Observatory)','Seguretat (Observatory)'],a11y:['Accesibilidad','Accessibilitat'],w3c:['Errores HTML (W3C)','Errors HTML (W3C)'],noalt:['Imágenes sin alt','Imatges sense alt'],rotos:['Enlaces internos rotos','Enllaços interns trencats'],tiempo:['Tiempo (s)','Temps (s)'],psi:['Lighthouse rendimiento','Lighthouse rendiment'],
+ cabeceras:['Cabeceras de seguridad','Capçaleres de seguretat'],
+};
+const PLAZOS=['Rápida','Corto plazo','Estratégico'];
+
+// ====================== estado ======================
+let L='es';try{L=localStorage.getItem('cw-lang')||'es'}catch(e){}
+const S={db:null,mcp:null,sample:null,proyectos:{},entidades:{},analisis:{},crudo:{},pid:null,tab:0,bench:'cmp',jobs:{},loaded:false,flt:'todos',confirm:null,limits:null};
+try{S.pid=localStorage.getItem('cw-pid')}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t=k=>(T[k]?T[k][L==='ca'?1:0]:k);
+const tx=o=>o==null?'':typeof o==='object'?(o[L]||o.es||o.ca||''):String(o);
+const nm=o=>o?(L==='ca'?o.ca:o.es):'';
+const nf=(n,d=1)=>n==null||isNaN(n)?'—':Number(n).toLocaleString(L==='ca'?'ca-ES':'es-ES',{minimumFractionDigits:d,maximumFractionDigits:d});
+const link=u=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,''))}</a>`:esc(u);
+const host=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return u}};
+const half=x=>Math.max(0,Math.min(5,Math.round(x*2)/2));
+const scoreColor=s=>s>=3.5?'var(--ok)':s>=2.5?'var(--warn)':'var(--bad)';
+const pSev=s=>`<span class="pill ${s==='Alta'?'p-bad':s==='Media'?'p-warn':'p-ok'}">${esc(t(s))}</span>`;
+const pEst=s=>`<span class="pill ${s==='Cubierto'?'p-ok':s==='Parcial'?'p-warn':'p-mut'}">${esc(t(s))}</span>`;
+const pSol=s=>`<span class="pill ${s==='Alto'?'p-bad':s==='Medio'?'p-warn':'p-ok'}">${esc(t(s))}</span>`;
+const pEnt=e=>{const c={analizada:'p-ok',no_accesible:'p-mut',error:'p-bad',pendiente:'p-info',analizando:'p-info',valorando:'p-info'}[e]||'p-mut';return `<span class="pill ${c}">${esc(t('e_'+e))}</span>`};
+const fecha=d=>{if(!d)return '—';const x=new Date(d.length===10?d+'T12:00:00':d);return isNaN(x)?esc(d):x.toLocaleDateString(L==='ca'?'ca-ES':'es-ES',{day:'numeric',month:'short',year:'numeric'})};
+
+// ====================== derivados ======================
+const ents=()=>{const o=S.proyectos[S.pid]?.objetivoId;return Object.values(S.entidades).filter(e=>e.proyectoId===S.pid).sort((a,b)=>(b.id===o)-(a.id===o)||(a.creado||'').localeCompare(b.creado||'')||a.nombre.localeCompare(b.nombre))};
+const proj=()=>S.proyectos[S.pid];
+const objId=()=>proj()?.objetivoId;
+const obj=()=>S.entidades[objId()];
+const anaOf=id=>S.analisis[id];
+const media=a=>{const v=(a?.areas||[]).filter(x=>x.nota!=null&&x.nota!=='').map(x=>+x.nota).filter(x=>!isNaN(x));return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+const critCount=a=>{const c={Cubierto:0,Parcial:0,'No medido':0};for(const x of a?.criterios||[])c[x.estado]=(c[x.estado]||0)+1;return c};
+const areaOf=(a,id)=>(a?.areas||[]).find(x=>x.area===id);
+const metodoDe=a=>!a?'':a.metodo==='traspaso'?t('m_traspaso'):t('m_motor');
+
+// ====================== render: cabecera ======================
+function renderTop(){
+ document.documentElement.lang=L;
+ document.querySelectorAll('[data-t]').forEach(el=>{el.textContent=t(el.dataset.t)});
+ $('langEs').classList.toggle('on',L==='es');$('langCa').classList.toggle('on',L==='ca');
+ $('langEs').setAttribute('aria-pressed',L==='es');$('langCa').setAttribute('aria-pressed',L==='ca');
+ const sel=$('proj');const ps=Object.values(S.proyectos).sort((a,b)=>(a.creado||'').localeCompare(b.creado||''));
+ sel.innerHTML=ps.length?ps.map(p=>`<option value="${esc(p.id)}"${p.id===S.pid?' selected':''}>${esc(p.nombre)}</option>`).join(''):`<option>${L==='ca'?'Sense projectes':'Sin proyectos'}</option>`;
+ const o=obj(),a=o&&anaOf(o.id),m=media(a),c=critCount(a);
+ $('heroKick').textContent=L==='ca'?'Auditoria web · benchmark':'Auditoría web · benchmark';
+ $('heroTitle').textContent=o?(L==='ca'?'Qualitat web de ':'Calidad web de ')+host(o.url):t('app');
+ $('heroSub').textContent=o?(L==='ca'?'Itinerari de set passos · anàlisi del ':'Itinerario de siete pasos · análisis del ')+fecha(a?.fecha||o.fecha)+' · '+metodoDe(a):'';
+ $('heroLede').textContent=!S.loaded?(L==='ca'?'Carregant dades…':'Cargando datos…'):!o?(L==='ca'?'Crea un projecte o tria una entitat objectiu per començar.':'Crea un proyecto o elige una entidad objetivo para empezar.'):!a?t('sinObjetivo'):
+  (L==='ca'?`El web puntua de mitjana ${nf(m,2)} sobre 5. Dels 14 criteris, ${c.Cubierto} s'han comprovat a fons, ${c.Parcial} en part i ${c['No medido']} no s'han pogut mesurar.`:`La web puntúa de media ${nf(m,2)} sobre 5. De los 14 criterios, ${c.Cubierto} se han comprobado a fondo, ${c.Parcial} en parte y ${c['No medido']} no se han podido medir.`);
+ const rank=rankList();const pos=o?rank.findIndex(r=>r.id===o.id)+1:0;
+ $('heroBig').innerHTML=a?[[nf(m,2),L==='ca'?'nota mitjana sobre 5':'nota media sobre 5'],[(a.hallazgos||[]).filter(h=>h.severidad==='Alta').length,L==='ca'?'troballes de prioritat alta':'hallazgos de prioridad alta'],[pos?pos+'/'+rank.length:'—',L==='ca'?'posició al benchmark':'posición en el benchmark']].map(x=>`<div><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join(''):'';
+}
+const rankList=()=>ents().map(e=>({id:e.id,m:media(anaOf(e.id))})).filter(x=>x.m!=null).sort((a,b)=>b.m-a.m);
+
+// ====================== render: entidades ======================
+function renderEnts(){
+ const tb=$('entTable').tBodies[0];const list=ents();
+ tb.innerHTML=list.length?list.map(e=>{
+  const a=anaOf(e.id),isObj=e.id===objId(),job=S.jobs[e.id],busy=!!job||e.estado==='analizando'||e.estado==='valorando';
+  const conf=S.confirm===e.id;
+  return `<tr data-id="${esc(e.id)}"><td><b>${isObj?'<span class="star" title="'+esc(t('objetivo'))+'">★ </span>':''}${esc(e.nombre)}</b><br>${link(e.url)}${job?`<div class="prog">${esc(job)}</div>`:''}${e.motivo&&e.estado!=='analizada'?`<div class="sub">${esc(tx(e.motivo))}</div>`:''}</td>
+  <td>${esc(isObj?t('objetivo'):t('referencia'))}</td><td>${pEnt(job?'analizando':e.estado)}<div class="sub">${fecha(a?.fecha||e.fecha)}</div></td>
+  <td class="num">${a?`<b style="color:${scoreColor(media(a))}">${nf(media(a),2)}</b>`:'—'}</td><td class="sub">${esc(metodoDe(a))}</td>
+  <td><div class="acts"><button type="button" class="btn sm" data-act="an" ${busy?'disabled':''}>${esc(a?t('reanalizar'):t('analizar'))}</button>
+  ${S.crudo[e.id]&&!busy?`<button type="button" class="btn sm sec" data-act="val">${esc(t('revalorar'))}</button>`:''}
+  ${isObj?'':`<button type="button" class="btn sm ghost" data-act="obj" ${busy?'disabled':''}>${esc(t('hacerObj'))}</button>`}
+  <button type="button" class="btn sm danger" data-act="del" ${busy?'disabled':''}>${esc(conf?t('seguro'):t('borrar'))}</button></div></td></tr>`}).join('')
+  :`<tr><td colspan="6" class="sub">${S.loaded?(L==='ca'?'Encara no hi ha entitats. Afegeix-ne una a sota.':'Aún no hay entidades. Añade una abajo.'):(L==='ca'?'Carregant…':'Cargando…')}</td></tr>`;
+ $('setupBody').innerHTML=(L==='ca'?`<p>Les mesures les fa el motor d'aquest mateix servidor (Render, codi al repositori <b>calidad-web-mcp</b>): robots.txt, sitemaps, unes 14 pàgines, fins a 160 enllaços interns, capçaleres, Observatory, W3C, axe-core i PageSpeed. Les anàlisis corren al servidor: pots tancar la pestanya.</p><p>Redacció de notes i troballes: ${S.ia?'<b>Claude (API d\'Anthropic)</b>':'<b>regles automàtiques</b> (falta ANTHROPIC_API_KEY a Render)'}. Lighthouse: ${S.psi?'amb clau pròpia':'sense clau pròpia (pot fallar per quota)'}.</p><p>No s'eludeixen bloquejos: si un web ho prohibeix a robots.txt o bloqueja bots, queda com a «No accessible». El servei gratuït s'adorm després de 15 minuts sense ús.</p>`:`<p>Las mediciones las hace el motor de este mismo servidor (Render, código en el repositorio <b>calidad-web-mcp</b>): robots.txt, sitemaps, unas 14 páginas, hasta 160 enlaces internos, cabeceras, Observatory, W3C, axe-core y PageSpeed. Los análisis corren en el servidor: puedes cerrar la pestaña.</p><p>Redacción de notas y hallazgos: ${S.ia?'<b>Claude (API de Anthropic)</b>':'<b>reglas automáticas</b> (falta ANTHROPIC_API_KEY en Render)'}. Lighthouse: ${S.psi?'con clave propia':'sin clave propia (puede fallar por cuota)'}.</p><p>No se eluden bloqueos: si una web lo prohíbe en robots.txt o bloquea bots, queda como «No accesible». El servicio gratuito se duerme tras 15 minutos sin uso.</p>`);
+ $('userName').textContent=S.user||'';$('btnLogout').hidden=!S.user;
+}
+
+// ====================== render: pasos ======================
+function renderTabs(){
+ $('tabs').innerHTML=STEPS.map((s,i)=>`<button type="button" class="tab${i<S.tab?' done':''}" role="tab" id="tab${i}" aria-selected="${i===S.tab}" aria-controls="pane${i}" data-tab="${i}"><b>${i+1}</b>${esc(nm(s))}</button>`).join('');
+}
+function head(i){const s=STEPS[i];return `<div><h2>${i+1} · ${esc(nm(s))}</h2><p class="q">${esc(L==='ca'?s.qca:s.qes)}</p></div>`}
+function critTable(a,paso){
+ const rows=CRITS.filter(c=>c.paso===paso).map(c=>{const x=(a?.criterios||[]).find(y=>y.id===c.id);return `<tr><td><b>${esc(nm(c))}</b> <span class="sub">${c.id}</span></td><td>${pEst(x?.estado||'No medido')}</td><td>${esc(tx(x?.evidencia))}</td></tr>`}).join('');
+ return `<div class="card scroll"><table class="stack"><thead><tr><th>${t('criterio')}</th><th>${t('estado')}</th><th>${t('queComprobado')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function hallTable(eid,list,full){
+ if(!list.length)return `<p class="sub">${t('sinHall')}</p>`;
+ return `<div class="scroll"><table class="stack"><thead><tr><th>${t('id')}</th><th>${t('hallazgo')}</th><th>${t('sev')}</th>${full?`<th>${t('plazo')}</th>`:''}<th>${t('accion')}</th></tr></thead><tbody>${list.map(h=>`<tr><td><button type="button" class="idb" data-det="${esc(eid)}|${esc(h.id)}">${esc(h.id)}</button></td><td>${esc(tx(h.hallazgo))}</td><td>${pSev(h.severidad)}</td>${full?`<td>${esc(t(h.plazo||''))}</td>`:''}<td>${esc(tx(h.accion))}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function stepHall(a,paso,eid){const l=(a?.hallazgos||[]).filter(h=>+h.paso===paso);return `<div class="card"><h3>${t('hallPaso')}</h3>${hallTable(eid,l,true)}</div>`}
+
+function pane1(o,a){
+ const soc=a?.sociedad||[],hit=(a?.hitos||[]).slice().sort((x,y)=>(x.fecha||'').localeCompare(y.fecha||''));
+ return head(0)+critTable(a,1)+`<div class="two">
+ <div class="card"><h3>${t('sociedad')}</h3>${soc.length?`<div class="scroll"><table class="stack"><thead><tr><th>${t('dato')}</th><th>${t('valor')}</th><th>${t('fuente')}</th></tr></thead><tbody>${soc.map(r=>`<tr><td><b>${esc(tx(r.campo))}</b></td><td>${esc(tx(r.valor))}</td><td class="sub">${/^https?:/.test(r.fuente||'')?link(r.fuente):esc(r.fuente)}</td></tr>`).join('')}</tbody></table></div><p class="sub">${L==='ca'?'Empleats i facturació no consten en registres gratuïts: les xifres de tercers són estimacions.':'Empleados y facturación no figuran en registros gratuitos: las cifras de terceros son estimaciones.'}</p>`:`<p class="sub">${L==='ca'?'Sense dades encara. Es busquen a la web quan s\'analitza l\'entitat objectiu.':'Sin datos aún. Se buscan en la web al analizar la entidad objetivo.'}</p>`}</div>
+ <div class="card"><h3>${t('trayectoria')}</h3>${hit.length?`<div class="tl">${hit.map(h=>`<div><b>${esc((h.fecha||'').slice(0,4))}</b>${esc(tx(h.titulo))}</div>`).join('')}</div>`:'<p class="sub">—</p>'}</div></div>`+stepHall(a,1,o.id);
+}
+function pane2(o,a){
+ const r=S.crudo[o.id],b=r?.blog;
+ return head(1)+`<div class="card"><h3>${t('perfil')}</h3><p>${esc(tx(o.perfil))||'—'}</p></div>`+critTable(a,2)+
+ (b?`<div class="card"><h3>${t('blog')}</h3><div class="kpis">${[[b.sitemap?.total??'—',L==='ca'?'URLs al sitemap del blog':'URLs en el sitemap del blog'],[b.h1??'—','H1'],[b.desc?'✓':'✗','meta description'],[(b.fechasRecientes||[])[0]?.slice(0,10)||'—',L==='ca'?'última data visible':'última fecha visible']].map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('')}</div><p class="sub">${link(b.url)} · ${esc(b.title||'')}</p></div>`:'')+stepHall(a,2,o.id);
+}
+function pane3(o,a){
+ const c=S.crudo[o.id]?.contenido;
+ const ctas=(c?.ctas||[]).filter(x=>x.veces>1).slice(0,8);
+ return head(2)+critTable(a,3)+(c?`<div class="two"><div class="card"><h3>${L==='ca'?'Textos d\'enllaç repetits a la home':'Textos de enlace repetidos en la home'}</h3><div class="bars">${ctas.map(x=>bar(x.texto,x.veces,Math.max(...ctas.map(y=>y.veces)),'var(--c2)',x.veces+'×')).join('')||'<p class="sub">—</p>'}</div></div>
+ <div class="card"><h3>${L==='ca'?'Formularis a la home':'Formularios en la home'}</h3>${(c.formularios||[]).length?c.formularios.map(f=>`<p>${f.campos} ${L==='ca'?'camps':'campos'} · ${f.sinEtiqueta} ${L==='ca'?'sense etiqueta':'sin etiqueta'} · ${f.consentimiento?(L==='ca'?'amb consentiment':'con consentimiento'):(L==='ca'?'sense consentiment visible':'sin consentimiento visible')}</p>`).join(''):`<p class="sub">${L==='ca'?'Cap formulari a la home.':'Ningún formulario en la home.'}</p>`}<p class="sub">${L==='ca'?'Telèfon visible: ':'Teléfono visible: '}${c.telefonoVisible?'✓':'✗'} · ${L==='ca'?'Cercador: ':'Buscador: '}${c.buscador?'✓':'✗'}</p></div></div>`:'')+stepHall(a,3,o.id);
+}
+function bar(label,v,max,color,txt){return `<div class="brow"><span>${esc(label)}</span><span class="bt"><i style="width:${max?Math.max(2,v/max*100):0}%;background:${color}"></i></span><b class="num" style="text-align:right">${esc(txt??v)}</b><span></span></div>`}
+function pane4(o,a){
+ const sm=a?.sitemap||[];const langs=[...new Set(sm.map(x=>x.idioma))];
+ const f=S.flt==='todos'?sm:sm.filter(x=>x.idioma===S.flt);const mx=Math.max(1,...f.map(x=>x.paginas));
+ const r=S.crudo[o.id],mr=r?.muestreo?.resumen;
+ return head(3)+critTable(a,4)+`<div class="card"><div class="bar"><h3>${t('sitemap')}</h3><div class="seg">${['todos',...langs].map(l=>`<button type="button" class="chip${S.flt===l?' on':''}" data-flt="${esc(l)}" style="${S.flt===l?'background:var(--navy);color:var(--card)':''}">${esc(l==='todos'?t('todos'):l)}</button>`).join('')}</div></div>
+ ${sm.length?`<div class="bars">${f.slice(0,14).map(x=>bar(tx(x.categoria)+' · '+x.idioma,x.paginas,mx,x.limpieza==='Revisar'?'var(--bad)':'var(--brand)')).join('')}</div>
+ <div class="scroll"><table class="stack"><thead><tr><th>${t('categoria')}</th><th>${t('idioma')}</th><th class="num">${t('paginas')}</th><th>${t('limpieza')}</th><th>${t('ejemplos')}</th></tr></thead><tbody>${f.map(x=>`<tr><td>${esc(tx(x.categoria))}</td><td>${esc(x.idioma)}</td><td class="num">${x.paginas}</td><td><span class="pill ${x.limpieza==='Revisar'?'p-bad':'p-ok'}">${esc(t(x.limpieza))}</span></td><td class="sub">${esc(Array.isArray(x.ejemplos)?x.ejemplos.join(', '):x.ejemplos)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="sub">${L==='ca'?'Sense sitemap llegit.':'Sin sitemap leído.'}</p>`}</div>`+
+ (mr?`<div class="card"><h3>${t('seoMuestra')}</h3><div class="kpis">${[[mr.paginas,L==='ca'?'pàgines mostrejades':'páginas muestreadas'],[mr.sinDescripcion,L==='ca'?'sense meta description':'sin meta description'],[mr.sinH1,L==='ca'?'sense H1':'sin H1'],[mr.variosH1,L==='ca'?'amb diversos H1':'con varios H1'],[mr.canonicaOtroDominio.length,L==='ca'?'canònica a un altre domini':'canónica a otro dominio'],[mr.noindex.length,'noindex'],[(r.enlaces?.rotos||[]).length+' / '+(r.enlaces?.comprobados||0),L==='ca'?'enllaços interns trencats':'enlaces internos rotos']].map(k=>`<div class="kpi"><b>${esc(k[0])}</b><span>${esc(k[1])}</span></div>`).join('')}</div>${(r.enlaces?.rotos||[]).length?`<p class="sub">${L==='ca'?'Trencats: ':'Rotos: '}${r.enlaces.rotos.slice(0,6).map(x=>esc(x.url.replace(/^https?:\/\/[^/]+/,''))+' ('+esc(x.status)+')').join(' · ')}</p>`:''}</div>`:'')+stepHall(a,4,o.id);
+}
+function pane5(o,a){
+ const m=a?.metricas,r=S.crudo[o.id];
+ const k=m?[[m.observatory?.nota?m.observatory.nota+' ('+m.observatory.puntuacion+'/100)':'—',t('obs')],[a11yTxt(m),t('a11y')],[m.w3c??'—',t('w3c')],[m.sinAltPct!=null?m.sinAltPct+' %':'—',t('noalt')],[m.rotos!=null?m.rotos+' / '+m.enlacesComprobados:'—',t('rotos')],[m.tiempo_s!=null?nf(m.tiempo_s)+' s':'—',tiempoTxt(m)],[m.psi!=null?m.psi+'/100':'—',t('psi')]]:[];
+ const cab=r?.seguridad?.cabeceras;
+ return head(4)+critTable(a,5)+(m?`<div class="card"><h3>${t('mediciones')}</h3><div class="kpis">${k.map(x=>`<div class="kpi"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
+ ${cab?`<p class="sub">${t('cabeceras')}: ${Object.entries(cab).map(([h,v])=>`<span class="pill ${v?'p-ok':'p-bad'}">${esc(h)}</span>`).join(' ')} · HTTPS ${r.seguridad.httpRedirigeAHttps?'✓':'✗'} · zoom ${r.home?.zoomBloqueado?(L==='ca'?'bloquejat':'bloqueado'):'✓'}</p>`:''}
+ <p class="sub">${esc(metodoDe(a))}. ${L==='ca'?'Una sola passada: els valors poden variar amb la xarxa, l\'hora i la memòria cau.':'Una sola pasada: los valores pueden variar con la red, la hora y la caché.'}</p>
+ ${(r?.limites||[]).length?`<details><summary class="sub">${L==='ca'?'Límits d\'aquesta mesura':'Límites de esta medición'}</summary><ul class="sub">${r.limites.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`:'')+stepHall(a,5,o.id);
+}
+const a11yTxt=m=>!m?.a11y?'—':m.a11y.herramienta==='WAVE'?`WAVE ${nf(m.a11y.puntuacion10)}/10`:`axe: ${m.a11y.graves} ${L==='ca'?'greus':'graves'}`;
+const tiempoTxt=m=>m?.tiempoTipo==='carga completa en navegador'?(L==='ca'?'Càrrega completa (navegador)':'Carga completa (navegador)'):(L==='ca'?'Descàrrega HTML (servidor)':'Descarga HTML (servidor)');
+
+function pane6(o,a){
+ const av=a?.redaccion==='reglas'?`<p class="note">${L==='ca'?'Aquesta anàlisi s\'ha redactat només amb regles automàtiques: les àrees qualitatives queden sense nota. Motiu: ':'Este análisis se ha redactado solo con reglas automáticas: las áreas cualitativas quedan sin nota. Motivo: '}${esc(a.aviso||'')}</p>`:'';
+ const ar=AREAS.map(x=>({...x,v:areaOf(a,x.id)}));
+ const hs=(a?.hallazgos||[]).filter(h=>h.impacto&&h.esfuerzo);
+ const comp=a?.competidores||[];
+ return head(5)+av+`<div class="card"><div class="bar"><h3>${t('puntArea')}</h3><span class="legend"><span><i style="background:var(--brand)"></i>${t('medicion')}</span><span><i style="background:var(--c2)"></i>${t('criterioAn')}</span></span></div>
+ <div class="bars">${ar.map(x=>`<div class="brow"><span>${esc(nm(x))}</span><span class="bt"><i style="width:${(x.v?.nota||0)/5*100}%;background:${scoreColor(x.v?.nota||0)}"></i></span><b class="num" style="text-align:right">${x.v?nf(x.v.nota):'—'}</b><span><span class="pill ${x.v?.fuente==='medicion'?'p-info':'p-mut'}" style="${x.v?.fuente==='medicion'?'':'color:var(--c2)'}">${esc(x.v?.fuente==='medicion'?t('medicion'):t('criterioAn'))}</span>${x.v?.revisado?` <span class="pill p-ok">${t('revisado')}</span>`:''} ${x.v?`<button type="button" class="btn sm ghost" data-edit="${x.id}">${t('editar')}</button>`:''}</span></div>${x.v?`<p class="sub" style="margin:-4px 0 4px">${esc(tx(x.v.motivo))}</p>`:''}`).join('')}</div></div>
+ <div class="two"><div class="card"><h3>${t('matriz')}</h3>${matrix(o.id,hs)}<p class="sub">${L==='ca'?'Cada punt és una troballa: clica per veure la fitxa. A dalt a l\'esquerra, el que convé fer primer.':'Cada punto es un hallazgo: pulsa para ver la ficha. Arriba a la izquierda, lo que conviene hacer primero.'}</p></div>
+ <div class="card"><h3>${t('plan')}</h3>${PLAZOS.map((p,i)=>{const l=(a?.hallazgos||[]).filter(h=>h.plazo===p).sort((x,y)=>(y.impacto||0)-(x.impacto||0));return l.length?`<div><b>${t(['rapida','corto','estrat'][i])}</b><ol class="sub" style="margin:4px 0 8px;padding-left:20px">${l.map(h=>`<li><button type="button" class="idb" data-det="${esc(o.id)}|${esc(h.id)}">${esc(h.id)}</button> ${esc(tx(h.accion))}</li>`).join('')}</ol></div>`:''}).join('')}
+ <div class="acts"><button type="button" class="btn sm sec" id="btnCopyRep">${t('copiarInforme')}</button><button type="button" class="btn sm ghost" id="btnDlRep">${t('descargarInforme')}</button></div></div></div>
+ <div class="card"><h3>${t('competencia')}</h3>${comp.length?`<div class="scroll"><table class="stack"><thead><tr><th>${t('empresa')}</th><th>${t('tipo')}</th><th>${t('solape')}</th><th>${t('oferta')}</th><th>${t('fuente')}</th></tr></thead><tbody>${comp.map(c=>`<tr><td><b>${esc(c.empresa)}</b></td><td>${esc(tx(c.tipo))}</td><td>${pSol(c.solape)}</td><td>${esc(tx(c.oferta))}</td><td class="sub">${/^https?:/.test(c.fuente||'')?link(c.fuente):esc(c.fuente)}</td></tr>`).join('')}</tbody></table></div><p class="sub">${L==='ca'?'Llista orientativa; el solapament és una estimació.':'Lista orientativa; el solape es una estimación.'}</p>`:'<p class="sub">—</p>'}</div>`;
+}
+function matrix(eid,hs){
+ const W=420,H=300,P=44;const x=e=>P+(e-.5)/3*(W-P-12),y=i=>H-P-(i-.5)/3*(H-P-12);
+ const groups={};for(const h of hs){const k=h.impacto+'-'+h.esfuerzo;(groups[k]=groups[k]||[]).push(h)}
+ let dots='';for(const k in groups){groups[k].forEach((h,i)=>{const n=groups[k].length,ang=i/n*Math.PI*2,rr=n>1?16:0;const cx=x(h.esfuerzo)+Math.cos(ang)*rr,cy=y(h.impacto)+Math.sin(ang)*rr;
+  dots+=`<g data-det="${esc(eid)}|${esc(h.id)}" style="cursor:pointer" tabindex="0" role="button" aria-label="${esc(h.id)}"><title>${esc(h.id)} · ${esc(t('impacto'))} ${h.impacto} · ${esc(t('esfuerzo'))} ${h.esfuerzo}</title><circle cx="${cx}" cy="${cy}" r="11" fill="${h.severidad==='Alta'?'var(--bad)':h.severidad==='Media'?'var(--warn)':'var(--ok)'}" opacity=".88"/><text x="${cx}" y="${cy+3.5}" text-anchor="middle" style="fill:#fff;font-size:8px;font-weight:700">${esc(h.id.replace(/^[A-Z]+/,''))}</text></g>`})}
+ const lab=['1','2','3'];
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(t('matriz'))}"><rect x="${P}" y="6" width="${(W-P-12)/3}" height="${(H-P-6)/3}" fill="var(--okb)"/>
+ ${lab.map((l,i)=>`<text x="${x(i+1)}" y="${H-P+16}" text-anchor="middle">${l}</text><text x="${P-12}" y="${y(i+1)+4}" text-anchor="middle">${l}</text>`).join('')}
+ <line x1="${P}" y1="${H-P}" x2="${W-6}" y2="${H-P}" stroke="var(--line)"/><line x1="${P}" y1="6" x2="${P}" y2="${H-P}" stroke="var(--line)"/>
+ <text x="${(W+P)/2}" y="${H-8}" text-anchor="middle">${esc(t('esfuerzo'))} →</text><text transform="translate(12 ${(H-P)/2}) rotate(-90)" text-anchor="middle">${esc(t('impacto'))} →</text>${dots}</svg>`;
+}
+
+// ====================== benchmark ======================
+const COLORS=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)'];
+function pane7(){
+ const list=ents();const done=list.filter(e=>anaOf(e.id));
+ const sel=S.bench;
+ let out=head(6)+`<div class="seg"><button type="button" class="chip${sel==='cmp'?' on':''}" data-bench="cmp" style="${sel==='cmp'?'background:var(--navy);color:var(--card)':''}">${t('comparado')}</button>${list.map(e=>`<button type="button" class="chip${sel===e.id?' on':''}" data-bench="${esc(e.id)}" style="${sel===e.id?'background:var(--navy);color:var(--card)':''}">${e.id===objId()?'★ ':''}${esc(e.nombre)}</button>`).join('')}</div>`;
+ const methods=new Set(done.map(e=>anaOf(e.id).metodo));
+ if(methods.size>1)out+=`<p class="note">${L==='ca'?'Atenció: no totes les entitats s\'han mesurat amb el mateix mètode (navegador + WAVE del traspàs frente al motor + axe-core). Les mesures d\'accessibilitat i temps no són directament comparables: torna a analitzar-les totes amb el motor per comparar en igualtat.':'Atención: no todas las entidades se han medido con el mismo método (navegador + WAVE del traspaso frente al motor + axe-core). Las cifras de accesibilidad y tiempo no son directamente comparables: vuelve a analizarlas todas con el motor para comparar en igualdad.'}</p>`;
+ if(sel!=='cmp'&&S.entidades[sel])return out+single(S.entidades[sel]);
+ const rows=list.map((e,i)=>({e,a:anaOf(e.id),c:COLORS[i%COLORS.length]})).sort((x,y)=>(media(y.a)??-1)-(media(x.a)??-1));
+ out+=`<div class="card"><h3>${t('resumen')}</h3><div class="scroll"><table class="stack"><thead><tr><th>${t('entidad')}</th><th>${t('estado')}</th><th class="num">${t('notaMedia')}</th><th>${t('critFondo')}</th><th>${t('hallAltos')}</th></tr></thead><tbody>${rows.map(({e,a})=>{const c=critCount(a);return `<tr><td><b>${e.id===objId()?'★ ':''}${esc(e.nombre)}</b></td><td>${pEnt(a?'analizada':e.estado)}</td><td class="num">${a?`<b style="color:${scoreColor(media(a))}">${nf(media(a),2)}</b>`:(L==='ca'?'sense dada':'sin dato')}</td><td>${a?`${c.Cubierto} / ${c.Parcial} / ${c['No medido']}`:'—'}</td><td>${a?`${(a.hallazgos||[]).length} (${(a.hallazgos||[]).filter(h=>h.severidad==='Alta').length})`:'—'}</td></tr>`}).join('')}</tbody></table></div></div>`;
+ const dn=rows.filter(r=>r.a);
+ if(dn.length){
+  out+=`<div class="card" style="max-width:720px;width:100%;justify-self:center"><h3>${L==='ca'?'Radar de les deu àrees':'Radar de las diez áreas'}</h3>${radar(dn)}<div class="legend">${dn.map(r=>`<span><i style="background:${r.c}"></i>${esc(r.e.nombre)}</span>`).join('')}</div></div>
+  <div class="card"><h3>${t('mediciones')}</h3><div class="scroll"><table><thead><tr><th>${t('entidad')}</th><th>${t('obs')}</th><th>${t('a11y')}</th><th class="num">${t('w3c')}</th><th class="num">${t('noalt')}</th><th class="num">${t('rotos')}</th><th class="num">${t('tiempo')}</th></tr></thead><tbody>${dn.map(({e,a})=>{const m=a.metricas||{};return `<tr><td><b>${esc(e.nombre)}</b><div class="sub">${esc(metodoDe(a))}</div></td><td>${m.observatory?.nota?esc(m.observatory.nota+' ('+m.observatory.puntuacion+')'):'—'}</td><td>${esc(a11yTxt(m))}</td><td class="num">${m.w3c??'—'}</td><td class="num">${m.sinAltPct!=null?m.sinAltPct+' %':'—'}</td><td class="num">${m.rotos!=null?m.rotos+' / '+m.enlacesComprobados:'—'}</td><td class="num">${m.tiempo_s!=null?nf(m.tiempo_s):'—'}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  out+=`<div class="card"><h3>${t('areasRef')}</h3><div class="scroll"><table><thead><tr><th>${t('area')}</th>${dn.map(r=>`<th class="num">${esc(r.e.nombre)}</th>`).join('')}</tr></thead><tbody>${AREAS.map(x=>`<tr><td>${esc(nm(x))}</td>${dn.map(r=>{const v=areaOf(r.a,x.id);return `<td class="num" title="${esc(tx(v?.motivo))}" style="color:${v?scoreColor(v.nota):'inherit'};font-weight:700">${v?nf(v.nota):'—'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div><p class="sub">${L==='ca'?'Passa el cursor per sobre d\'una nota per veure\'n el motiu, o obre la vista d\'una sola entitat.':'Pasa el cursor sobre una nota para ver su motivo, o abre la vista de una sola entidad.'}</p></div>`;
+  out+=`<div class="card"><h3>${t('critRef')}</h3><div class="scroll"><table><thead><tr><th>${t('criterio')}</th>${dn.map(r=>`<th>${esc(r.e.nombre)}</th>`).join('')}</tr></thead><tbody>${CRITS.map(c=>`<tr><td>${esc(nm(c))}</td>${dn.map(r=>{const x=(r.a.criterios||[]).find(y=>y.id===c.id);return `<td title="${esc(tx(x?.evidencia))}">${pEst(x?.estado||'No medido')}</td>`}).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+ }
+ return out;
+}
+function single(e){
+ const a=anaOf(e.id);
+ if(!a)return `<div class="card"><h3>${esc(e.nombre)}</h3><p>${link(e.url)}</p><p class="sub">${esc(tx(e.perfil))||esc(tx(e.motivo))||(L==='ca'?'Sense anàlisi encara.':'Sin análisis todavía.')}</p></div>`;
+ return `<div class="card"><h3>${esc(e.nombre)} · <span style="color:${scoreColor(media(a))}">${nf(media(a),2)}</span></h3><p>${link(e.url)} · ${fecha(a.fecha)} · ${esc(metodoDe(a))}</p><p>${esc(tx(e.perfil))}</p></div>
+ <div class="card"><h3>${t('puntArea')}</h3><div class="scroll"><table class="stack"><thead><tr><th>${t('area')}</th><th class="num">${t('nota')}</th><th>${L==='ca'?'Motiu':'Motivo'}</th></tr></thead><tbody>${AREAS.map(x=>{const v=areaOf(a,x.id);return `<tr><td>${esc(nm(x))}</td><td class="num" style="color:${v?scoreColor(v.nota):'inherit'};font-weight:700">${v?nf(v.nota):'—'}</td><td>${esc(tx(v?.motivo))}</td></tr>`}).join('')}</tbody></table></div></div>
+ <div class="card"><h3>${t('critRef')}</h3><div class="scroll"><table class="stack"><thead><tr><th>${t('criterio')}</th><th>${t('estado')}</th><th>${t('queComprobado')}</th></tr></thead><tbody>${CRITS.map(c=>{const x=(a.criterios||[]).find(y=>y.id===c.id);return `<tr><td>${esc(nm(c))}</td><td>${pEst(x?.estado||'No medido')}</td><td>${esc(tx(x?.evidencia))}</td></tr>`}).join('')}</tbody></table></div></div>
+ <div class="card"><h3>${t('hallRef')}</h3>${hallTable(e.id,a.hallazgos||[],e.id===objId())}</div>`;
+}
+function radar(rows){
+ const W=360,H=330,cx=W/2,cy=H/2+4,R=112,n=AREAS.length;
+ const pt=(i,v)=>{const ang=-Math.PI/2+i/n*Math.PI*2;return [cx+Math.cos(ang)*R*v/5,cy+Math.sin(ang)*R*v/5]};
+ let g='';for(let k=1;k<=5;k++)g+=`<polygon points="${AREAS.map((_,i)=>pt(i,k).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`;
+ AREAS.forEach((x,i)=>{const [px,py]=pt(i,5.9);const [lx,ly]=pt(i,5);g+=`<line x1="${cx}" y1="${cy}" x2="${lx}" y2="${ly}" stroke="var(--line)"/><text x="${px}" y="${py}" text-anchor="${Math.abs(px-cx)<10?'middle':px>cx?'start':'end'}" style="font-size:9.5px">${esc(x.c[L==='ca'?1:0])}</text>`});
+ for(const r of rows){const pts=AREAS.map((x,i)=>pt(i,areaOf(r.a,x.id)?.nota||0).join(',')).join(' ');const isO=r.e.id===objId();g+=`<polygon points="${pts}" fill="${r.c}" fill-opacity="${isO?.18:.04}" stroke="${r.c}" stroke-width="${isO?2.6:1.4}"><title>${esc(r.e.nombre)}</title></polygon>`}
+ return `<svg viewBox="-40 0 ${W+80} ${H}" width="100%" role="img" aria-label="Radar">${g}</svg>`;
+}
+
+function renderPanes(){
+ const o=obj(),a=o&&anaOf(o.id);
+ const fns=[pane1,pane2,pane3,pane4,pane5,pane6];
+ let html='';
+ for(let i=0;i<7;i++){
+  let inner;
+  try{inner=i===6?pane7():(o&&a?fns[i](o,a):head(i)+`<div class="card"><p class="sub">${t('sinObjetivo')}</p></div>`)}catch(e){console.error(e);inner=head(i)+`<p class="note bad">${esc(e.message)}</p>`}
+  html+=`<section class="pane" role="tabpanel" id="pane${i}" aria-labelledby="tab${i}"${i===S.tab?'':' hidden'}>${inner}</section>`;
+ }
+ $('panes').innerHTML=html;
+ $('foot').textContent=L==='ca'?'Les notes de les àrees de criteri són judici de Claude (API) sobre dades mesurades; les de mesurament surten d\'una rúbrica fixa. Cada mesura és una sola passada amb eines gratuïtes. Les dades de societat de tercers (empleats, facturació) són estimacions. No s\'envien formularis ni s\'eludeixen bloquejos.':'Las notas de las áreas de criterio son juicio de Claude (API) sobre datos medidos; las de medición salen de una rúbrica fija. Cada medición es una sola pasada con herramientas gratuitas. Los datos de sociedad de terceros (empleados, facturación) son estimaciones. No se envían formularios ni se eluden bloqueos.';
+}
+function renderAll(){renderTop();renderEnts();renderTabs();renderPanes()}
+
+// ====================== modal ======================
+let lastFocus=null;
+function openModal(html){lastFocus=document.activeElement;$('mbox').innerHTML=html;$('modal').hidden=false;$('mbox').querySelector('button,select,textarea,input')?.focus()}
+function closeModal(){$('modal').hidden=true;$('mbox').innerHTML='';lastFocus?.focus?.()}
+function openDetail(eid,hid){
+ const e=S.entidades[eid],a=anaOf(eid),h=(a?.hallazgos||[]).find(x=>x.id===hid);if(!h)return;
+ const ar=AREAS.find(x=>x.id===h.area);
+ const sec=(k,v)=>v&&tx(v)?`<div class="msec"><h3>${t(k)}</h3><p>${esc(tx(v))}</p></div>`:'';
+ openModal(`<div class="bar"><h2 id="mTitle">${esc(h.id)} · ${esc(e?.nombre||'')}</h2><button type="button" class="btn sm ghost" data-close>${t('cerrar')}</button></div>
+ <div class="mgrid"><div><b>${t('sev')}</b>${pSev(h.severidad)}</div>${h.plazo?`<div><b>${t('plazo')}</b>${esc(t(h.plazo))}</div>`:''}${ar?`<div><b>${t('area')}</b>${esc(nm(ar))}</div>`:''}${h.impacto?`<div><b>${t('impacto')} / ${t('esfuerzo')}</b>${h.impacto} / ${h.esfuerzo}</div>`:''}${h.paso?`<div><b>${L==='ca'?'Pas':'Paso'}</b>${h.paso} · ${esc(nm(STEPS[h.paso-1]))}</div>`:''}</div>
+ ${sec('hallazgo',h.hallazgo)}${h.donde?`<div class="msec"><h3>${t('donde')}</h3><p>${esc(h.donde)}</p></div>`:''}${sec('accion',h.accion)}${sec('reproducir',h.repro)}${sec('pasosCorr',h.pasos)}${sec('verif',h.verif)}
+ ${eid===objId()&&h.repro?`<div class="acts"><button type="button" class="btn" data-copy="${esc(eid)}|${esc(hid)}">${t('copiarInc')}</button><span class="sub" id="copyMsg" role="status"></span></div>`:`<p class="sub">${L==='ca'?'Per a les referències només es mostren les dades bàsiques.':'Para las referencias solo se muestran los datos básicos.'}</p>`}`);
+}
+function incidencia(eid,hid){
+ const e=S.entidades[eid],h=(anaOf(eid)?.hallazgos||[]).find(x=>x.id===hid);const ar=AREAS.find(x=>x.id===h.area);
+ return [`[${h.id}] ${tx(h.hallazgo)}`,'',`${t('sev')}: ${t(h.severidad)} · ${t('plazo')}: ${t(h.plazo||'')} · ${t('area')}: ${ar?nm(ar):''} · ${t('impacto')}/${t('esfuerzo')}: ${h.impacto}/${h.esfuerzo}`,`Web: ${e.url}`,h.donde?`${t('donde')}: ${h.donde}`:'','',`## ${t('reproducir')}`,tx(h.repro),'',`## ${t('pasosCorr')}`,tx(h.pasos),'',`## ${t('verif')}`,tx(h.verif)].filter(x=>x!==null).join('\n');
+}
+function editArea(id){
+ const o=obj(),a=anaOf(o.id),v=areaOf(a,id),ar=AREAS.find(x=>x.id===id);
+ openModal(`<div class="bar"><h2 id="mTitle">${esc(nm(ar))}</h2><button type="button" class="btn sm ghost" data-close>${t('cerrar')}</button></div>
+ <label class="fld"><span>${t('nota')}</span><select id="edNota">${[0,.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(n=>`<option value="${n}"${+v.nota===n?' selected':''}>${nf(n)}</option>`).join('')}</select></label>
+ <label class="fld"><span>${L==='ca'?'Motiu (castellà)':'Motivo (castellano)'}</span><textarea id="edEs" rows="3">${esc(v.motivo?.es||'')}</textarea></label>
+ <label class="fld"><span>${L==='ca'?'Motiu (català)':'Motivo (catalán)'}</span><textarea id="edCa" rows="3">${esc(v.motivo?.ca||'')}</textarea></label>
+ <p class="sub">${L==='ca'?'Una nota editada queda marcada com a «revisat». Regla: cap nota sense evidència concreta.':'Una nota editada queda marcada como «revisado». Regla: ninguna nota sin evidencia concreta.'}</p>
+ <div class="acts"><button type="button" class="btn" data-save-area="${id}">${t('guardar')}</button></div>`);
+}
+
+// ====================== informe ======================
+function informe(){
+ const o=obj(),a=anaOf(o.id);const lines=[`# ${$('heroTitle').textContent}`,'',$('heroLede').textContent,'',`## ${t('puntArea')}`,'',`| ${t('area')} | ${t('nota')} | ${L==='ca'?'Motiu':'Motivo'} |`,'|---|---|---|'];
+ for(const x of AREAS){const v=areaOf(a,x.id);lines.push(`| ${nm(x)} | ${v?nf(v.nota):'—'} | ${tx(v?.motivo).replace(/\|/g,'/')} |`)}
+ lines.push('',`## ${t('plan')}`);
+ PLAZOS.forEach((p,i)=>{const l=(a.hallazgos||[]).filter(h=>h.plazo===p);if(l.length){lines.push('',`### ${t(['rapida','corto','estrat'][i])}`);l.forEach(h=>lines.push(`- **${h.id}** (${t(h.severidad)}) ${tx(h.hallazgo)} → ${tx(h.accion)}`))}});
+ lines.push('',`## Benchmark`,'',`| ${t('entidad')} | ${t('notaMedia')} |`,'|---|---|');
+ for(const r of rankList())lines.push(`| ${S.entidades[r.id].nombre} | ${nf(r.m,2)} |`);
+ lines.push('','_'+$('foot').textContent+'_');return lines.join('\n');
+}
+
+// ====================== API del servidor ======================
+async function api(path,opts={}){
+ const r=await fetch('/api'+path,{method:opts.method||'GET',headers:opts.body?{'content-type':'application/json'}:{},body:opts.body?JSON.stringify(opts.body):undefined,credentials:'same-origin'});
+ const j=await r.json().catch(()=>({}));
+ if(r.status===401&&path!=='/login'){showLogin();throw new Error(j.error||'Sesión no iniciada')}
+ if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+ return j;
+}
+function toast(m,kind='bad'){$('sysNote').innerHTML=m?`<p class="note ${kind}" role="alert">${esc(m)}</p>`:''}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let pollTimer=null;
+async function load(){
+ try{
+  const d=await api('/estado');
+  S.user=d.usuario;S.ia=d.ia;S.psi=d.psi;
+  S.proyectos=Object.fromEntries(d.proyectos.map(p=>[p.id,p]));S.entidades=Object.fromEntries(d.entidades.map(e=>[e.id,e]));
+  S.analisis=d.analisis;S.crudo=d.crudo;S.jobs=d.jobs||{};
+  if(!S.proyectos[S.pid])S.pid=Object.keys(S.proyectos)[0]||null;
+  S.loaded=true;if($('sysNote').querySelector('.note.wait'))toast('');hideLogin();
+  if(!$('modal').hidden){renderTop();renderEnts();renderTabs()}else renderAll();
+ }catch(e){if(!/Sesión/.test(e.message)){S.loaded=true;toast(e.message);renderAll()}}
+ clearTimeout(pollTimer);
+ const busy=Object.keys(S.jobs).length||Object.values(S.entidades).some(e=>['analizando','valorando'].includes(e.estado));
+ pollTimer=setTimeout(load,busy?4000:30000);
+}
+async function act(fn){try{await fn();await load()}catch(e){toast(e.message)}}
+function normUrl(u){u=u.trim();if(!/^https?:\/\//i.test(u))u='https://'+u;const x=new URL(u);x.hash='';return x.href}
+function analizar(id,{soloValorar=false}={}){act(async()=>{await api('/entidades/'+encodeURIComponent(id)+'/analizar',{method:'POST',body:{soloValorar}})})}
+
+// ====================== acceso ======================
+function showLogin(){$('login').hidden=false;$('loginPass').focus()}
+function hideLogin(){$('login').hidden=true}
+$('loginForm').addEventListener('submit',async ev=>{ev.preventDefault();$('loginMsg').textContent='';
+ try{await api('/login',{method:'POST',body:{password:$('loginPass').value,nombre:$('loginName').value}});$('loginPass').value='';try{localStorage.setItem('cw-nombre',$('loginName').value)}catch(e){}await load()}
+ catch(e){$('loginMsg').textContent=e.message}});
+try{$('loginName').value=localStorage.getItem('cw-nombre')||''}catch(e){}
+$('btnLogout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'})}catch(e){}S.proyectos={};S.entidades={};S.analisis={};renderAll();showLogin()});
+
+// ====================== eventos ======================
+$('langEs').addEventListener('click',()=>{L='es';try{localStorage.setItem('cw-lang',L)}catch(e){}renderAll()});
+$('langCa').addEventListener('click',()=>{L='ca';try{localStorage.setItem('cw-lang',L)}catch(e){}renderAll()});
+$('proj').addEventListener('change',ev=>{S.pid=ev.target.value;S.bench='cmp';try{localStorage.setItem('cw-pid',S.pid)}catch(e){}renderAll()});
+$('btnNewProj').addEventListener('click',()=>{$('projForm').hidden=false;$('projName').focus()});
+$('projCancel').addEventListener('click',()=>{$('projForm').hidden=true});
+$('projForm').addEventListener('submit',ev=>{ev.preventDefault();act(async()=>{const r=await api('/proyectos',{method:'POST',body:{nombre:$('projName').value.trim(),url:normUrl($('projUrl').value)}});S.pid=r.id;try{localStorage.setItem('cw-pid',r.id)}catch(e){}$('projForm').reset();$('projForm').hidden=true})});
+$('addForm').addEventListener('submit',ev=>{ev.preventDefault();if(!S.pid)return;act(async()=>{await api('/entidades',{method:'POST',body:{proyectoId:S.pid,url:normUrl($('addUrl').value),nombre:$('addName').value.trim(),rol:$('addRol').value}});$('addForm').reset()})});
+$('btnAll').addEventListener('click',()=>{for(const e of ents())if(['pendiente','error'].includes(e.estado)&&!S.jobs[e.id])analizar(e.id)});
+$('btnDelProj').addEventListener('click',ev=>{if(!S.pid)return;if(S.confirm!=='proj'){S.confirm='proj';ev.target.textContent=t('seguro');setTimeout(()=>{if(S.confirm==='proj'){S.confirm=null;ev.target.textContent=t('borrarProyecto')}},4000);return}
+ S.confirm=null;ev.target.textContent=t('borrarProyecto');const pid=S.pid;act(async()=>{await api('/proyectos/'+encodeURIComponent(pid),{method:'DELETE'});S.pid=null})});
+$('entTable').addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-act]');if(!b)return;const id=b.closest('tr').dataset.id,a=b.dataset.act;
+ if(a==='an')analizar(id);
+ else if(a==='val')analizar(id,{soloValorar:true});
+ else if(a==='obj')act(()=>api('/proyectos/'+encodeURIComponent(S.pid)+'/objetivo',{method:'POST',body:{entidadId:id}}));
+ else if(a==='del'){if(S.confirm===id){S.confirm=null;act(()=>api('/entidades/'+encodeURIComponent(id),{method:'DELETE'}))}else{S.confirm=id;renderEnts();setTimeout(()=>{if(S.confirm===id){S.confirm=null;renderEnts()}},4000)}}
+});
+document.addEventListener('click',async ev=>{
+ const tab=ev.target.closest('[data-tab]');if(tab){S.tab=+tab.dataset.tab;renderTabs();document.querySelectorAll('.pane').forEach((p,i)=>p.hidden=i!==S.tab);$('tab'+S.tab).focus();return}
+ const det=ev.target.closest('[data-det]');if(det){const [e,h]=det.dataset.det.split('|');openDetail(e,h);return}
+ const f=ev.target.closest('[data-flt]');if(f){S.flt=f.dataset.flt;renderPanes();return}
+ const bn=ev.target.closest('[data-bench]');if(bn){S.bench=bn.dataset.bench;renderPanes();return}
+ const ed=ev.target.closest('[data-edit]');if(ed){editArea(ed.dataset.edit);return}
+ if(ev.target.closest('[data-close]')||ev.target===$('modal')){closeModal();return}
+ const cp=ev.target.closest('[data-copy]');if(cp){const [e,h]=cp.dataset.copy.split('|');try{await navigator.clipboard.writeText(incidencia(e,h));$('copyMsg').textContent=t('copiado')}catch(x){$('copyMsg').textContent=L==='ca'?'No s\'ha pogut copiar':'No se pudo copiar'}return}
+ if(ev.target.id==='btnCopyRep'){try{await navigator.clipboard.writeText(informe());ev.target.textContent=t('copiado')}catch(x){ev.target.textContent=L==='ca'?'No s\'ha pogut copiar':'No se pudo copiar'}return}
+ if(ev.target.id==='btnDlRep'){const blob=new Blob([informe()],{type:'text/markdown'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='informe-'+(host(obj().url)||'web')+'.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+ const sv=ev.target.closest('[data-save-area]');if(sv){const id=sv.dataset.saveArea,o=obj();await act(()=>api('/analisis/'+encodeURIComponent(o.id)+'/areas/'+id,{method:'PUT',body:{nota:+$('edNota').value,motivo:{es:$('edEs').value.trim(),ca:$('edCa').value.trim()}}}));closeModal()}
+});
+document.addEventListener('keydown',ev=>{
+ if(ev.key==='Escape'&&!$('modal').hidden)closeModal();
+ const g=ev.target.closest?.('g[data-det]');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();const [e,h]=g.dataset.det.split('|');openDetail(e,h)}
+ if(ev.target.closest?.('#tabs')&&(ev.key==='ArrowRight'||ev.key==='ArrowLeft')){S.tab=(S.tab+(ev.key==='ArrowRight'?1:6))%7;renderTabs();document.querySelectorAll('.pane').forEach((p,i)=>p.hidden=i!==S.tab);$('tab'+S.tab).focus()}
+});
+$('btnExport').addEventListener('click',()=>{if(S.pid)location.href='/api/proyectos/'+encodeURIComponent(S.pid)+'/exportar'});
+$('impFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+ toast(L==='ca'?'Important…':'Importando…','info wait');
+ act(async()=>{const d=JSON.parse(await f.text());const r=await api('/importar',{method:'POST',body:d});S.pid=r.id;try{localStorage.setItem('cw-pid',r.id)}catch(e){}toast('')})});
+
+const hd=location.hash.match(/^#paso-([1-7])$/);if(hd)S.tab=+hd[1]-1;
+
+renderAll();
+load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+</script>
+</body>
+</html>

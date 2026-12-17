@@ -1,29 +1,25 @@
-# calidad-web-mcp
+# Calidad web · benchmark
 
-Motor de medición de calidad web, gratuito, expuesto como **servidor MCP** para usarlo como conector personalizado de Claude y desde la herramienta web «Calidad web · benchmark».
+Herramienta web para analizar la calidad de una web (entidad objetivo) y compararla con webs de referencia. Interfaz en castellano y catalán.
 
-## Qué mide (mismo procedimiento para cualquier web)
-- `robots.txt` (se respeta; si prohíbe el acceso → `no_accesible`) y detección de bloqueos (403/429/desafíos anti-bots: no se eluden).
-- Home: estado, TTFB, descarga del HTML, recursos referenciados, peso aproximado, viewport/zoom, CMS, metadatos.
-- Sitemaps (índice → sub-sitemaps), agregados por categoría e idioma, con detección de páginas de prueba.
-- Muestreo de hasta 14 páginas interiores: title, description, H1, canónica (y si apunta a otro dominio), noindex, og:*, lang, imágenes sin alt.
-- Enlaces internos (hasta 160) y enlaces mal formados.
-- Cabeceras de seguridad propias + Mozilla HTTP Observatory.
-- Validador HTML Nu del W3C.
-- Accesibilidad con axe-core sobre el HTML estático (sin contraste de color).
-- PageSpeed/Lighthouse (móvil) si hay cuota; con `PSI_KEY` propia (gratis) es fiable.
-- Extractos de contenido (titulares, navegación, CTAs, formularios, pie, texto legal) para la valoración cualitativa.
+- **Interfaz**: itinerario de 7 pasos, benchmark con radar, matriz impacto/esfuerzo, plan de acción, ficha de cada hallazgo con «Copiar incidencia», edición de notas, exportar/importar proyectos en JSON.
+- **Motor de medición** (gratuito): robots.txt (se respeta), sitemaps, muestreo de ~14 páginas, hasta 160 enlaces internos, cabeceras de seguridad, Mozilla Observatory, validador W3C, axe-core y PageSpeed (con `PSI_KEY`). No elude bloqueos ni envía formularios.
+- **Redacción con Claude** (API de Anthropic): notas de las áreas cualitativas, 14 criterios, hallazgos con ficha y datos de la sociedad con búsqueda web. Sin clave, se usan reglas automáticas.
+- **Conector MCP** para Claude en `/mcp/<MCP_TOKEN>` (herramientas `iniciar_analisis` y `estado_analisis`).
 
-## Herramientas MCP
-- `iniciar_analisis({url, forzar?})` → `job_id`
-- `estado_analisis({job_id})` → estado y, al terminar, `resultado`
+## Variables de entorno (Render → Environment)
+| Variable | Obligatoria | Qué es |
+|---|---|---|
+| `DATABASE_URL` | sí | Cadena de conexión de Postgres (Neon o Supabase, gratis). |
+| `APP_PASSWORD` | sí | Contraseña del equipo para entrar en la web. |
+| `ANTHROPIC_API_KEY` | recomendada | Clave de la API de Anthropic para la redacción con Claude. |
+| `MCP_TOKEN` | sí | Secreto de la URL del conector MCP (≥16 caracteres). |
+| `AI_MODEL` | no | Modelo (por defecto `claude-sonnet-5-5`). |
+| `PSI_KEY` | no | Clave gratuita de PageSpeed Insights para Lighthouse. |
+| `SESSION_SECRET` | no | Secreto de las cookies de sesión (si no, se deriva de los anteriores). |
 
-## Despliegue en Render (capa gratuita)
-Servicio web Node: build `npm install`, start `npm start` (archivos en la raíz: `server.js`, `analyze.js`, `net.js`). Variables:
-- `MCP_TOKEN` (obligatoria, ≥16 caracteres): la URL del conector es `https://<servicio>.onrender.com/mcp/<MCP_TOKEN>`.
-- `PSI_KEY` (opcional): clave gratuita de la API de PageSpeed Insights.
-
-El servicio gratuito se duerme tras 15 min sin uso; la primera llamada tarda ~1 min en despertarlo.
+## Despliegue
+Servicio web Node en Render: build `npm ci`, start `npm start`, health check `/healthz`. Todos los archivos están en la raíz.
 
 ## Límites
-Una sola pasada desde un servidor; tiempos de descarga del HTML (no carga completa en navegador); sin desbordamiento 375/1024 px; solo enlaces internos; no se envían formularios.
+Una sola pasada por análisis desde un servidor: tiempos de descarga del HTML (no carga completa en navegador), axe-core sin contraste de color, sin medir desbordamiento a 375/1024 px, solo enlaces internos. Las notas de las áreas cualitativas son criterio de Claude sobre datos medidos; las de medición salen de una rúbrica fija.
