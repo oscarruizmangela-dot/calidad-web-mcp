@@ -97,6 +97,11 @@ async function api(req, res, url, user) {
     for (const e of (await db.list('entidades')).filter(e => e.proyectoId === m[1])) { await db.del('entidades', e.id); await db.del('analisis', e.id); await db.del('crudo', e.id); }
     await db.del('proyectos', m[1]); return send(res, 200, { ok: true });
   }
+  if ((m = p.match(/^\/proyectos\/([\w.-]+)$/)) && M === 'PATCH') {
+    const b = await body(req); const nombre = String(b.nombre || '').trim().slice(0, 60); if (!nombre) return send(res, 400, { error: 'Falta el nombre' });
+    if (!(await db.get('proyectos', m[1]))) return send(res, 404, { error: 'No existe' });
+    await db.update('proyectos', m[1], { nombre }, who); return send(res, 200, { ok: true });
+  }
   if ((m = p.match(/^\/proyectos\/([\w.-]+)\/objetivo$/)) && M === 'POST') {
     const b = await body(req); await db.update('proyectos', m[1], { objetivoId: b.entidadId || null }, who); return send(res, 200, { ok: true });
   }

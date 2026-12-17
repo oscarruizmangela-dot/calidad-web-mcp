@@ -133,10 +133,16 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
    <div class="acts"><button type="button" class="btn sm" id="btnAll" hidden></button>
     <details class="menu" id="projMenu"><summary class="btn sm ghost"><span data-t="proyecto">Proyecto</span> ▾</summary><div class="pop" role="menu">
      <button type="button" role="menuitem" id="btnNewProj" data-t="nuevoProyecto">Nuevo proyecto</button>
+     <button type="button" role="menuitem" id="btnRenProj" data-t="renombrar">Renombrar proyecto</button>
      <label role="menuitem" class="mi"><span data-t="importar">Importar JSON</span><input type="file" id="impFile" accept="application/json,.json" class="sr"></label>
      <button type="button" role="menuitem" id="btnExport" data-t="exportar">Exportar JSON</button>
      <hr><button type="button" role="menuitem" class="danger" id="btnDelProj" data-t="borrarProyecto">Borrar proyecto</button></div></details></div></div>
   <div id="sysNote"></div>
+  <form class="add2" id="renForm" hidden autocomplete="off">
+   <b data-t="renombrar">Renombrar proyecto</b>
+   <label class="fld"><span data-t="nombreProyecto">Nombre del proyecto</span><input id="renName" type="text" maxlength="60" required></label>
+   <div class="acts"><button class="btn" type="submit" data-t="guardar">Guardar</button><button class="btn ghost" type="button" id="renCancel" data-t="cancelar">Cancelar</button></div>
+  </form>
   <form class="add2" id="projForm" hidden autocomplete="off">
    <b data-t="nuevoProyecto">Nuevo proyecto</b>
    <label class="fld"><span data-t="nombreProyecto">Nombre del proyecto</span><input id="projName" type="text" maxlength="60" required></label>
@@ -233,7 +239,7 @@ const STEPS=[
  {es:'Benchmark',ca:'Benchmark',qes:'Cómo estamos frente a las webs de referencia, con el mismo método.',qca:'Com estem davant dels webs de referència, amb el mateix mètode.'}];
 const T={
  app:['Calidad web · benchmark','Qualitat web · benchmark'],proyecto:['Proyecto','Projecte'],entidades:['Entidades del proyecto','Entitats del projecte'],
- analizarPend:['Analizar pendientes','Analitzar pendents'],nuevoProyecto:['Nuevo proyecto','Projecte nou'],entidad:['Entidad','Entitat'],rol:['Rol','Rol'],estado:['Estado','Estat'],
+ analizarPend:['Analizar pendientes','Analitzar pendents'],nuevoProyecto:['Nuevo proyecto','Projecte nou'],renombrar:['Renombrar proyecto','Canviar el nom del projecte'],guardar:['Guardar','Desar'],entidad:['Entidad','Entitat'],rol:['Rol','Rol'],estado:['Estado','Estat'],
  nota:['Nota','Nota'],metodo:['Método','Mètode'],acciones:['Acciones','Accions'],urlWeb:['URL de la web','URL del web'],nombreOpc:['Nombre (opcional)','Nom (opcional)'],
  referencia:['Referencia','Referència'],objetivo:['Objetivo','Objectiu'],anadir:['Añadir','Afegir'],nombreProyecto:['Nombre del proyecto','Nom del projecte'],urlObjetivo:['URL objetivo','URL objectiu'],
  crear:['Crear','Crear'],websProyecto:['Webs del proyecto','Webs del projecte'],anadirWeb:['Añadir una web','Afegir un web'],esObjetivo:['Es la web objetivo','És el web objectiu'],referencias:['Referencias','Referències'],masAcciones:['Más acciones','Més accions'],confirmarBorrado:['Confirmar borrado','Confirmar esborrat'],costes:['Costes generados','Costos generats'],costeIA:['Coste IA','Cost IA'],salir:['Salir','Sortir'],borrarProyecto:['Borrar proyecto','Esborrar projecte'],descargarInforme:['Descargar informe (.md)','Descarregar informe (.md)'],exportar:['Exportar JSON','Exportar JSON'],importar:['Importar JSON','Importar JSON'],cancelar:['Cancelar','Cancel·lar'],setupTit:['Cómo funciona','Com funciona'],
@@ -582,6 +588,9 @@ $('langCa').addEventListener('click',()=>{L='ca';try{localStorage.setItem('cw-la
 $('proj').addEventListener('change',ev=>{S.pid=ev.target.value;S.bench='cmp';try{localStorage.setItem('cw-pid',S.pid)}catch(e){}renderAll()});
 $('btnNewProj').addEventListener('click',()=>{$('projMenu').removeAttribute('open');$('projForm').hidden=false;$('projName').focus()});
 $('projCancel').addEventListener('click',()=>{$('projForm').hidden=true});
+$('btnRenProj').addEventListener('click',()=>{$('projMenu').removeAttribute('open');const pr=proj();if(!S.pid){toast(L==='ca'?'Primer crea un projecte.':'Primero crea un proyecto.');return}$('projForm').hidden=true;$('renName').value=pr?.nombre||'';$('renForm').hidden=false;$('renName').focus();$('renName').select()});
+$('renCancel').addEventListener('click',()=>{$('renForm').hidden=true});
+$('renForm').addEventListener('submit',ev=>{ev.preventDefault();const nombre=$('renName').value.trim();if(!nombre)return;act(async()=>{await api('/proyectos/'+encodeURIComponent(S.pid),{method:'PATCH',body:{nombre}});$('renForm').hidden=true;toast(L==='ca'?'Nom del projecte desat':'Nombre del proyecto guardado')})});
 $('projForm').addEventListener('submit',ev=>{ev.preventDefault();act(async()=>{const r=await api('/proyectos',{method:'POST',body:{nombre:$('projName').value.trim(),url:normUrl($('projUrl').value)}});S.pid=r.id;try{localStorage.setItem('cw-pid',r.id)}catch(e){}$('projForm').reset();$('projForm').hidden=true})});
 $('addForm').addEventListener('submit',ev=>{ev.preventDefault();if(!S.pid){toast(L==='ca'?'Primer crea un projecte (menú Projecte).':'Primero crea un proyecto (menú Proyecto).');return}act(async()=>{await api('/entidades',{method:'POST',body:{proyectoId:S.pid,url:normUrl($('addUrl').value),nombre:$('addName').value.trim(),rol:$('addObj').checked?'objetivo':'referencia'}});$('addForm').reset()})});
 $('btnAll').addEventListener('click',()=>{for(const e of ents())if(['pendiente','error'].includes(e.estado)&&!S.jobs[e.id])analizar(e.id)});
