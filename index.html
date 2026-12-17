@@ -91,8 +91,26 @@ th{font-size:.78rem;color:var(--mut);font-weight:700}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .ents td{vertical-align:middle}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
-.add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:end}
-@media(max-width:700px){.add{grid-template-columns:minmax(0,1fr)}}
+.add2{display:grid;grid-template-columns:auto minmax(0,2fr) minmax(0,1.3fr) auto auto;gap:10px;align-items:end;background:var(--soft);border-radius:10px;padding:12px}
+.add2>b{align-self:center;color:var(--navy);font-size:.92rem}
+@media(max-width:820px){.add2{grid-template-columns:minmax(0,1fr)}}
+.chk{display:flex;gap:6px;align-items:center;min-height:42px;font-size:.9rem;white-space:nowrap}.chk input{width:18px;height:18px}
+.menu{position:relative}.menu summary{list-style:none;display:inline-flex;align-items:center;gap:4px}.menu summary::-webkit-details-marker{display:none}
+.pop{position:absolute;right:0;top:calc(100% + 4px);z-index:10;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;min-width:260px;display:grid}
+.pop button,.pop .mi{all:unset;box-sizing:border-box;padding:9px 12px;border-radius:6px;cursor:pointer;font-size:.9rem;color:var(--ink);min-height:38px;display:flex;align-items:center}
+.pop button:hover,.pop .mi:hover,.pop button:focus-visible{background:var(--soft)}.pop .danger{color:var(--bad)}.pop hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.pop button:disabled{opacity:.45;cursor:not-allowed}
+.grp{font-size:.75rem;font-weight:700;color:var(--mut);margin:6px 0 2px;letter-spacing:.02em}
+.er{display:grid;grid-template-columns:minmax(0,1fr) 5.5em 5.5em auto auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.er+.er{margin-top:8px}.er.obj{border-color:var(--brand);border-left-width:5px;background:var(--soft)}
+.er .nm{font-weight:700}.er .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:.82rem;color:var(--mut);margin-top:3px}
+.er .msg{font-size:.82rem;color:var(--bad);margin-top:3px;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.er .score{text-align:right;font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}.er .score small,.er .cost small{display:block;font-size:.7rem;font-weight:400;color:var(--mut);margin-top:3px}
+.er .cost{text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}
+.er .dots{min-width:40px;justify-content:center;font-weight:700}
+.bar2{height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:6px;max-width:260px}.bar2 i{display:block;height:100%;width:40%;background:var(--brand);animation:slide 1.4s infinite ease-in-out}
+@keyframes slide{0%{margin-left:-40%}100%{margin-left:100%}}
+@media(max-width:700px){.er{grid-template-columns:minmax(0,1fr) auto auto}.er .cost{display:none}.er .score{grid-row:1;grid-column:2}.er .pri{grid-column:1/2}.er .menu{grid-column:2/4}}
 .fld{display:grid;gap:4px;font-size:.8rem;color:var(--mut)}
 .fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:42px;background:var(--card);color:var(--ink)}
 .note{border-left:4px solid var(--warn);background:var(--warnb);padding:10px 12px;border-radius:6px;font-size:.88rem}
@@ -107,22 +125,29 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <main class="wrap">
  <section class="card" id="entPanel" aria-labelledby="entH">
-  <div class="bar"><h2 id="entH" data-t="entidades">Entidades del proyecto</h2><div class="acts"><button type="button" class="btn sm sec" id="btnAll" data-t="analizarPend">Analizar pendientes</button><button type="button" class="btn sm ghost" id="btnNewProj" data-t="nuevoProyecto">Nuevo proyecto</button><button type="button" class="btn sm ghost" id="btnExport" data-t="exportar">Exportar JSON</button><button type="button" class="btn sm danger" id="btnDelProj" data-t="borrarProyecto">Borrar proyecto</button><label class="btn sm ghost" style="display:inline-flex;align-items:center"><span data-t="importar">Importar JSON</span><input type="file" id="impFile" accept="application/json,.json" class="sr"></label></div></div>
+  <div class="bar"><div><h2 id="entH" data-t="websProyecto">Webs del proyecto</h2><p class="sub" id="entSub"></p></div>
+   <div class="acts"><button type="button" class="btn sm" id="btnAll" hidden></button>
+    <details class="menu" id="projMenu"><summary class="btn sm ghost"><span data-t="proyecto">Proyecto</span> ▾</summary><div class="pop" role="menu">
+     <button type="button" role="menuitem" id="btnNewProj" data-t="nuevoProyecto">Nuevo proyecto</button>
+     <label role="menuitem" class="mi"><span data-t="importar">Importar JSON</span><input type="file" id="impFile" accept="application/json,.json" class="sr"></label>
+     <button type="button" role="menuitem" id="btnExport" data-t="exportar">Exportar JSON</button>
+     <hr><button type="button" role="menuitem" class="danger" id="btnDelProj" data-t="borrarProyecto">Borrar proyecto</button></div></details></div></div>
   <div id="sysNote"></div>
-  <div class="scroll"><table class="ents stack" id="entTable"><thead><tr><th data-t="entidad">Entidad</th><th data-t="rol">Rol</th><th data-t="estado">Estado</th><th class="num" data-t="nota">Nota</th><th class="num" data-t="costeIA">Coste IA</th><th data-t="metodo">Método</th><th data-t="acciones">Acciones</th></tr></thead><tbody></tbody></table></div>
-  <form class="add" id="addForm" autocomplete="off">
-   <label class="fld"><span data-t="urlWeb">URL de la web</span><input id="addUrl" type="url" inputmode="url" placeholder="https://www.ejemplo.com" required></label>
-   <label class="fld"><span data-t="nombreOpc">Nombre (opcional)</span><input id="addName" type="text" maxlength="60"></label>
-   <label class="fld"><span data-t="rol">Rol</span><select id="addRol"><option value="referencia" data-t="referencia">Referencia</option><option value="objetivo" data-t="objetivo">Objetivo</option></select></label>
-   <button class="btn" type="submit" data-t="anadir">Añadir</button>
-  </form>
-  <form class="add" id="projForm" hidden autocomplete="off">
+  <form class="add2" id="projForm" hidden autocomplete="off">
+   <b data-t="nuevoProyecto">Nuevo proyecto</b>
    <label class="fld"><span data-t="nombreProyecto">Nombre del proyecto</span><input id="projName" type="text" maxlength="60" required></label>
-   <label class="fld"><span data-t="urlObjetivo">URL objetivo</span><input id="projUrl" type="url" inputmode="url" placeholder="https://www.ejemplo.com" required></label>
-   <span></span>
+   <label class="fld"><span data-t="urlObjetivo">URL de la web objetivo</span><input id="projUrl" type="url" inputmode="url" placeholder="https://www.ejemplo.com" required></label>
    <div class="acts"><button class="btn" type="submit" data-t="crear">Crear</button><button class="btn ghost" type="button" id="projCancel" data-t="cancelar">Cancelar</button></div>
   </form>
-  <details><summary class="sub" data-t="setupTit">Cómo se conecta el motor de medición</summary><div class="sub" style="padding-top:8px;display:grid;gap:6px" id="setupBody"></div></details>
+  <div id="entList"></div>
+  <form class="add2" id="addForm" autocomplete="off">
+   <b data-t="anadirWeb">Añadir una web</b>
+   <label class="fld"><span data-t="urlWeb">URL de la web</span><input id="addUrl" type="url" inputmode="url" placeholder="https://www.ejemplo.com" required></label>
+   <label class="fld"><span data-t="nombreOpc">Nombre (opcional)</span><input id="addName" type="text" maxlength="60" placeholder="Se deduce de la URL"></label>
+   <label class="chk"><input type="checkbox" id="addObj"> <span data-t="esObjetivo">Es la web objetivo</span></label>
+   <button class="btn" type="submit" data-t="anadir">Añadir</button>
+  </form>
+  <details><summary class="sub" data-t="setupTit">Cómo funciona</summary><div class="sub" style="padding-top:8px;display:grid;gap:6px" id="setupBody"></div></details>
  </section>
  <section class="card" id="costPanel" aria-labelledby="costH"><h2 id="costH" data-t="costes">Costes generados</h2><div id="costBody"></div></section>
 
@@ -207,7 +232,7 @@ const T={
  analizarPend:['Analizar pendientes','Analitzar pendents'],nuevoProyecto:['Nuevo proyecto','Projecte nou'],entidad:['Entidad','Entitat'],rol:['Rol','Rol'],estado:['Estado','Estat'],
  nota:['Nota','Nota'],metodo:['Método','Mètode'],acciones:['Acciones','Accions'],urlWeb:['URL de la web','URL del web'],nombreOpc:['Nombre (opcional)','Nom (opcional)'],
  referencia:['Referencia','Referència'],objetivo:['Objetivo','Objectiu'],anadir:['Añadir','Afegir'],nombreProyecto:['Nombre del proyecto','Nom del projecte'],urlObjetivo:['URL objetivo','URL objectiu'],
- crear:['Crear','Crear'],costes:['Costes generados','Costos generats'],costeIA:['Coste IA','Cost IA'],salir:['Salir','Sortir'],borrarProyecto:['Borrar proyecto','Esborrar projecte'],descargarInforme:['Descargar informe (.md)','Descarregar informe (.md)'],exportar:['Exportar JSON','Exportar JSON'],importar:['Importar JSON','Importar JSON'],cancelar:['Cancelar','Cancel·lar'],setupTit:['Cómo se conecta el motor de medición','Com es connecta el motor de mesurament'],
+ crear:['Crear','Crear'],websProyecto:['Webs del proyecto','Webs del projecte'],anadirWeb:['Añadir una web','Afegir un web'],esObjetivo:['Es la web objetivo','És el web objectiu'],referencias:['Referencias','Referències'],masAcciones:['Más acciones','Més accions'],confirmarBorrado:['Confirmar borrado','Confirmar esborrat'],costes:['Costes generados','Costos generats'],costeIA:['Coste IA','Cost IA'],salir:['Salir','Sortir'],borrarProyecto:['Borrar proyecto','Esborrar projecte'],descargarInforme:['Descargar informe (.md)','Descarregar informe (.md)'],exportar:['Exportar JSON','Exportar JSON'],importar:['Importar JSON','Importar JSON'],cancelar:['Cancelar','Cancel·lar'],setupTit:['Cómo funciona','Com funciona'],
  analizar:['Analizar','Analitzar'],reanalizar:['Repetir','Repetir'],revalorar:['Revalorar','Revalorar'],hacerObj:['Hacer objetivo','Fer objectiu'],borrar:['Borrar','Esborrar'],seguro:['¿Seguro?','Segur?'],
  e_pendiente:['Pendiente','Pendent'],e_analizando:['Analizando','Analitzant'],e_valorando:['Valorando con IA','Valorant amb IA'],e_analizada:['Analizada','Analitzada'],e_no_accesible:['No accesible','No accessible'],e_error:['Error','Error'],
  m_traspaso:['Navegador + WAVE (16/12/2026)','Navegador + WAVE (16/12/2026)'],m_motor:['Motor + axe-core','Motor + axe-core'],
@@ -285,21 +310,44 @@ function renderTop(){
 const rankList=()=>ents().map(e=>({id:e.id,m:media(anaOf(e.id))})).filter(x=>x.m!=null).sort((a,b)=>b.m-a.m);
 
 // ====================== render: entidades ======================
+function msgCorto(m){const x=tx(m)||'';const ca=L==='ca';
+ if(/limita la frecuencia|HTTP (429|503)/i.test(x))return ca?'El web ha limitat les peticions. Torna-ho a provar d\'aquí a una estona.':'La web ha limitado las peticiones. Reinténtalo en un rato.';
+ if(/robots\.txt/i.test(x))return ca?'El robots.txt del web no permet analitzar-lo.':'El robots.txt de la web no permite analizarla.';
+ if(/bloquea|anti-bots|desafío/i.test(x))return ca?'El web bloqueja l\'accés automàtic.':'La web bloquea el acceso automático.';
+ if(/interrumpido/i.test(x))return ca?'S\'ha interromput per un reinici del servidor.':'Se interrumpió por un reinicio del servidor.';
+ if(/Anthropic/i.test(x))return ca?'Error de l\'API de Claude (passa el cursor per veure el detall).':'Error de la API de Claude (pasa el cursor para ver el detalle).';
+ return x.length>110?x.slice(0,107)+'…':x}
+function entRow(e){
+ const a=anaOf(e.id),isObj=e.id===objId(),job=S.jobs[e.id],busy=!!job||e.estado==='analizando'||e.estado==='valorando',ca=L==='ca';
+ const est=busy?'analizando':e.estado;const m=media(a);const conf=S.confirm===e.id;
+ const pri=busy?`<button type="button" class="btn sm sec pri" disabled>${ca?'Analitzant…':'Analizando…'}</button>`
+  :`<button type="button" class="btn sm pri ${a&&e.estado!=='error'?'sec':''}" data-act="an">${esc(e.estado==='error'?(ca?'Reintentar':'Reintentar'):a?t('reanalizar'):t('analizar'))}</button>`;
+ const menu=`<details class="menu"><summary class="btn sm ghost dots" aria-label="${esc(t('masAcciones'))}" title="${esc(t('masAcciones'))}">⋯</summary><div class="pop" role="menu">
+  <button type="button" role="menuitem" data-act="val" ${S.crudo[e.id]&&!busy?'':'disabled'}>${esc(t('revalorar'))} <span class="sub" style="margin-left:6px">${ca?'(sense tornar a mesurar)':'(sin volver a medir)'}</span></button>
+  ${isObj?'':`<button type="button" role="menuitem" data-act="obj" ${busy?'disabled':''}>${esc(t('hacerObj'))}</button>`}
+  <a role="menuitem" class="mi" href="${esc(e.url)}" target="_blank" rel="noopener" style="all:unset;box-sizing:border-box;padding:9px 12px;border-radius:6px;cursor:pointer;font-size:.9rem;min-height:38px;display:flex;align-items:center">${ca?'Obrir el web ↗':'Abrir la web ↗'}</a>
+  <hr><button type="button" role="menuitem" class="danger" data-act="del" ${busy?'disabled':''}>${esc(conf?t('confirmarBorrado'):t('borrar'))}</button></div></details>`;
+ const meta=[pEnt(est),a||e.fecha?`<span>${fecha(a?.fecha||e.fecha)}</span>`:'',a?`<span>${esc(metodoDe(a))}</span>`:''].filter(Boolean).join('');
+ const motivo=e.motivo&&!busy&&e.estado!=='analizada'?`<div class="msg" title="${esc(tx(e.motivo))}">${esc(msgCorto(e.motivo))}</div>`:'';
+ const prog=job?`<div class="meta" style="color:var(--brand)">${esc(job)}</div><div class="bar2"><i></i></div>`:'';
+ const ce=costeEnt(e.id);
+ return `<div class="er${isObj?' obj':''}" data-id="${esc(e.id)}"><div><div class="nm">${esc(e.nombre)}</div><div class="meta">${link(e.url)}${meta}</div>${motivo}${prog}</div>
+ <div class="score" style="color:${m!=null?scoreColor(m):'var(--mut)'}">${m!=null?nf(m,2):'—'}<small>${ca?'nota /5':'nota /5'}</small></div>
+ <div class="cost">${ce!=null?usd(ce):'—'}<small>${esc(t('costeIA'))}</small></div>${pri}${menu}</div>`;
+}
 function renderEnts(){
- const tb=$('entTable').tBodies[0];const list=ents();
- tb.innerHTML=list.length?list.map(e=>{
-  const a=anaOf(e.id),isObj=e.id===objId(),job=S.jobs[e.id],busy=!!job||e.estado==='analizando'||e.estado==='valorando';
-  const conf=S.confirm===e.id;
-  return `<tr data-id="${esc(e.id)}"><td><b>${isObj?'<span class="star" title="'+esc(t('objetivo'))+'">★ </span>':''}${esc(e.nombre)}</b><br>${link(e.url)}${job?`<div class="prog">${esc(job)}</div>`:''}${e.motivo&&e.estado!=='analizada'?`<div class="sub">${esc(tx(e.motivo))}</div>`:''}</td>
-  <td>${esc(isObj?t('objetivo'):t('referencia'))}</td><td>${pEnt(job?'analizando':e.estado)}<div class="sub">${fecha(a?.fecha||e.fecha)}</div></td>
-  <td class="num">${a?`<b style="color:${scoreColor(media(a))}">${nf(media(a),2)}</b>`:'—'}</td><td class="num">${usd(costeEnt(e.id))}</td><td class="sub">${esc(metodoDe(a))}</td>
-  <td><div class="acts"><button type="button" class="btn sm" data-act="an" ${busy?'disabled':''}>${esc(a?t('reanalizar'):t('analizar'))}</button>
-  ${S.crudo[e.id]&&!busy?`<button type="button" class="btn sm sec" data-act="val">${esc(t('revalorar'))}</button>`:''}
-  ${isObj?'':`<button type="button" class="btn sm ghost" data-act="obj" ${busy?'disabled':''}>${esc(t('hacerObj'))}</button>`}
-  <button type="button" class="btn sm danger" data-act="del" ${busy?'disabled':''}>${esc(conf?t('seguro'):t('borrar'))}</button></div></td></tr>`}).join('')
-  :`<tr><td colspan="7" class="sub">${S.loaded?(L==='ca'?'Encara no hi ha entitats. Afegeix-ne una a sota.':'Aún no hay entidades. Añade una abajo.'):(L==='ca'?'Carregant…':'Cargando…')}</td></tr>`;
+ if($('entList').querySelector('details.menu[open]'))return; // no cerrar un menú mientras se usa
+ const list=ents(),o=list.find(e=>e.id===objId()),refs=list.filter(e=>e.id!==objId());const ca=L==='ca';
+ const pend=list.filter(e=>['pendiente','error'].includes(e.estado)&&!S.jobs[e.id]).length,running=list.filter(e=>S.jobs[e.id]||['analizando','valorando'].includes(e.estado)).length;
+ $('btnAll').hidden=!pend;$('btnAll').textContent=(ca?'Analitzar pendents':'Analizar pendientes')+' ('+pend+')';
+ $('entSub').textContent=!list.length?'':`${list.length} ${ca?'webs':'webs'} · ${list.filter(e=>anaOf(e.id)).length} ${ca?'analitzades':'analizadas'}${running?` · ${running} ${ca?'en curs':'en curso'}`:''}`;
+ $('entList').innerHTML=!S.loaded?`<p class="sub">${ca?'Carregant…':'Cargando…'}</p>`:!list.length?`<p class="note info">${ca?'Aquest projecte encara no té webs. Afegeix-ne una a sota i marca-la com a objectiu.':'Este proyecto aún no tiene webs. Añade una abajo y márcala como objetivo.'}</p>`
+  :`<div class="grp">${ca?'WEB OBJECTIU':'WEB OBJETIVO'}</div>${o?entRow(o):`<p class="sub">${ca?'Cap. Tria «Fer objectiu» al menú ⋯ d\'una referència.':'Ninguna. Elige «Hacer objetivo» en el menú ⋯ de una referencia.'}</p>`}
+   <div class="grp" style="margin-top:14px">${t('referencias').toUpperCase()} · ${refs.length}</div>${refs.length?refs.map(entRow).join(''):`<p class="sub">${ca?'Encara cap. Afegeix webs per comparar.':'Aún ninguna. Añade webs para comparar.'}</p>`}`;
+ if(S.confirm==='proj')$('btnDelProj').textContent=t('confirmarBorrado');
  $('setupBody').innerHTML=(L==='ca'?`<p>Les mesures les fa el motor d'aquest mateix servidor (Render, codi al repositori <b>calidad-web-mcp</b>): robots.txt, sitemaps, unes 14 pàgines, fins a 160 enllaços interns, capçaleres, Observatory, W3C, axe-core i PageSpeed. Les anàlisis corren al servidor: pots tancar la pestanya.</p><p>Redacció de notes i troballes: ${S.ia?'<b>Claude (API d\'Anthropic)</b>':'<b>regles automàtiques</b> (falta ANTHROPIC_API_KEY a Render)'}. Lighthouse: ${S.psi?'amb clau pròpia':'sense clau pròpia (pot fallar per quota)'}.</p><p>No s'eludeixen bloquejos: si un web ho prohibeix a robots.txt o bloqueja bots, queda com a «No accessible». El servei gratuït s'adorm després de 15 minuts sense ús.</p>`:`<p>Las mediciones las hace el motor de este mismo servidor (Render, código en el repositorio <b>calidad-web-mcp</b>): robots.txt, sitemaps, unas 14 páginas, hasta 160 enlaces internos, cabeceras, Observatory, W3C, axe-core y PageSpeed. Los análisis corren en el servidor: puedes cerrar la pestaña.</p><p>Redacción de notas y hallazgos: ${S.ia?'<b>Claude (API de Anthropic)</b>':'<b>reglas automáticas</b> (falta ANTHROPIC_API_KEY en Render)'}. Lighthouse: ${S.psi?'con clave propia':'sin clave propia (puede fallar por cuota)'}.</p><p>No se eluden bloqueos: si una web lo prohíbe en robots.txt o bloquea bots, queda como «No accesible». El servicio gratuito se duerme tras 15 minutos sin uso.</p>`);
  $('userName').textContent=S.user||'';$('btnLogout').hidden=!S.user;
+ const p=proj();$('btnExport').disabled=$('btnDelProj').disabled=!p;
 }
 
 // ====================== render: pasos ======================
@@ -526,20 +574,25 @@ $('btnLogout').addEventListener('click',async()=>{try{await api('/logout',{metho
 $('langEs').addEventListener('click',()=>{L='es';try{localStorage.setItem('cw-lang',L)}catch(e){}renderAll()});
 $('langCa').addEventListener('click',()=>{L='ca';try{localStorage.setItem('cw-lang',L)}catch(e){}renderAll()});
 $('proj').addEventListener('change',ev=>{S.pid=ev.target.value;S.bench='cmp';try{localStorage.setItem('cw-pid',S.pid)}catch(e){}renderAll()});
-$('btnNewProj').addEventListener('click',()=>{$('projForm').hidden=false;$('projName').focus()});
+$('btnNewProj').addEventListener('click',()=>{$('projMenu').removeAttribute('open');$('projForm').hidden=false;$('projName').focus()});
 $('projCancel').addEventListener('click',()=>{$('projForm').hidden=true});
 $('projForm').addEventListener('submit',ev=>{ev.preventDefault();act(async()=>{const r=await api('/proyectos',{method:'POST',body:{nombre:$('projName').value.trim(),url:normUrl($('projUrl').value)}});S.pid=r.id;try{localStorage.setItem('cw-pid',r.id)}catch(e){}$('projForm').reset();$('projForm').hidden=true})});
-$('addForm').addEventListener('submit',ev=>{ev.preventDefault();if(!S.pid)return;act(async()=>{await api('/entidades',{method:'POST',body:{proyectoId:S.pid,url:normUrl($('addUrl').value),nombre:$('addName').value.trim(),rol:$('addRol').value}});$('addForm').reset()})});
+$('addForm').addEventListener('submit',ev=>{ev.preventDefault();if(!S.pid){toast(L==='ca'?'Primer crea un projecte (menú Projecte).':'Primero crea un proyecto (menú Proyecto).');return}act(async()=>{await api('/entidades',{method:'POST',body:{proyectoId:S.pid,url:normUrl($('addUrl').value),nombre:$('addName').value.trim(),rol:$('addObj').checked?'objetivo':'referencia'}});$('addForm').reset()})});
 $('btnAll').addEventListener('click',()=>{for(const e of ents())if(['pendiente','error'].includes(e.estado)&&!S.jobs[e.id])analizar(e.id)});
-$('btnDelProj').addEventListener('click',ev=>{if(!S.pid)return;if(S.confirm!=='proj'){S.confirm='proj';ev.target.textContent=t('seguro');setTimeout(()=>{if(S.confirm==='proj'){S.confirm=null;ev.target.textContent=t('borrarProyecto')}},4000);return}
- S.confirm=null;ev.target.textContent=t('borrarProyecto');const pid=S.pid;act(async()=>{await api('/proyectos/'+encodeURIComponent(pid),{method:'DELETE'});S.pid=null})});
-$('entTable').addEventListener('click',ev=>{
- const b=ev.target.closest('button[data-act]');if(!b)return;const id=b.closest('tr').dataset.id,a=b.dataset.act;
+$('btnDelProj').addEventListener('click',ev=>{if(!S.pid)return;if(S.confirm!=='proj'){S.confirm='proj';ev.target.textContent=t('confirmarBorrado')+' «'+(proj()?.nombre||'')+'»';setTimeout(()=>{if(S.confirm==='proj'){S.confirm=null;ev.target.textContent=t('borrarProyecto')}},5000);return}
+ S.confirm=null;ev.target.textContent=t('borrarProyecto');$('projMenu').removeAttribute('open');const pid=S.pid;act(async()=>{await api('/proyectos/'+encodeURIComponent(pid),{method:'DELETE'});S.pid=null})});
+$('entList').addEventListener('click',ev=>{
+ const b=ev.target.closest('button[data-act]');if(!b||b.disabled)return;const id=b.closest('.er').dataset.id,a=b.dataset.act;
+ if(a!=='del')b.closest('details')?.removeAttribute('open');
  if(a==='an')analizar(id);
  else if(a==='val')analizar(id,{soloValorar:true});
  else if(a==='obj')act(()=>api('/proyectos/'+encodeURIComponent(S.pid)+'/objetivo',{method:'POST',body:{entidadId:id}}));
- else if(a==='del'){if(S.confirm===id){S.confirm=null;act(()=>api('/entidades/'+encodeURIComponent(id),{method:'DELETE'}))}else{S.confirm=id;renderEnts();setTimeout(()=>{if(S.confirm===id){S.confirm=null;renderEnts()}},4000)}}
+ else if(a==='del'){if(S.confirm===id){S.confirm=null;act(()=>api('/entidades/'+encodeURIComponent(id),{method:'DELETE'}))}else{S.confirm=id;b.textContent=t('confirmarBorrado');setTimeout(()=>{if(S.confirm===id){S.confirm=null;renderEnts()}},5000)}}
 });
+// un solo menú abierto a la vez; se cierran al hacer clic fuera o con Escape
+document.addEventListener('toggle',ev=>{const d=ev.target;if(d.matches?.('details.menu')&&d.open)document.querySelectorAll('details.menu[open]').forEach(x=>{if(x!==d)x.removeAttribute('open')})},true);
+document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('details.menu'))document.querySelectorAll('details.menu[open]').forEach(x=>x.removeAttribute('open'))});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')document.querySelectorAll('details.menu[open]').forEach(x=>{x.removeAttribute('open');x.querySelector('summary').focus()})});
 document.addEventListener('click',async ev=>{
  const tab=ev.target.closest('[data-tab]');if(tab){S.tab=+tab.dataset.tab;renderTabs();document.querySelectorAll('.pane').forEach((p,i)=>p.hidden=i!==S.tab);$('tab'+S.tab).focus();return}
  const det=ev.target.closest('[data-det]');if(det){const [e,h]=det.dataset.det.split('|');openDetail(e,h);return}
@@ -557,8 +610,8 @@ document.addEventListener('keydown',ev=>{
  const g=ev.target.closest?.('g[data-det]');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();const [e,h]=g.dataset.det.split('|');openDetail(e,h)}
  if(ev.target.closest?.('#tabs')&&(ev.key==='ArrowRight'||ev.key==='ArrowLeft')){S.tab=(S.tab+(ev.key==='ArrowRight'?1:6))%7;renderTabs();document.querySelectorAll('.pane').forEach((p,i)=>p.hidden=i!==S.tab);$('tab'+S.tab).focus()}
 });
-$('btnExport').addEventListener('click',()=>{if(S.pid)location.href='/api/proyectos/'+encodeURIComponent(S.pid)+'/exportar'});
-$('impFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+$('btnExport').addEventListener('click',()=>{$('projMenu').removeAttribute('open');if(S.pid)location.href='/api/proyectos/'+encodeURIComponent(S.pid)+'/exportar'});
+$('impFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';$('projMenu').removeAttribute('open');if(!f)return;
  toast(L==='ca'?'Important…':'Importando…','info wait');
  act(async()=>{const d=JSON.parse(await f.text());const r=await api('/importar',{method:'POST',body:d});S.pid=r.id;try{localStorage.setItem('cw-pid',r.id)}catch(e){}toast('')})});
 
