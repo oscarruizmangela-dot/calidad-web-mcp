@@ -253,9 +253,11 @@ async function analyze(input, progress = () => {}) {
 
   // 2) home
   progress('home');
-  const home = await get(start.href, { timeout: 30000, maxBytes: 6_000_000 });
+  let home = await get(start.href, { timeout: 30000, maxBytes: 6_000_000 });
+  if ([429, 502, 503, 504].includes(home.status)) { progress('home: servidor ocupado, reintento en 10 s'); await new Promise(r => setTimeout(r, 10000)); home = await get(start.href, { timeout: 30000, maxBytes: 6_000_000 }); }
   const blocked = looksBlocked(home);
   if (blocked) { out.estado = 'no_accesible'; out.motivo = 'La web bloquea el acceso automatizado (' + blocked + '); no se ha buscado otra vía'; return out; }
+  if ([429, 502, 503, 504].includes(home.status)) { out.estado = 'error'; out.motivo = 'El servidor de la web limita la frecuencia de peticiones (HTTP ' + home.status + '); vuelve a intentarlo más tarde'; return out; }
   if (home.status !== 200 || !home.text) { out.estado = 'error'; out.motivo = 'La home no respondió correctamente (' + (home.error || 'HTTP ' + home.status) + ')'; return out; }
   const finalUrl = home.url, origin = new URL(finalUrl).origin, host = new URL(finalUrl).hostname;
   out.urlFinal = finalUrl;
