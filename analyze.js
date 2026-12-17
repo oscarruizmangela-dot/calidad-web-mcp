@@ -156,9 +156,9 @@ function extractForAI(d) {
 function CSS_escape(s) { return String(s).replace(/(["\\\]\[])/g, '\\$1'); }
 
 function cms(d, headers, html) {
-  const gen = meta(d, 'meta[name="generator"]');
-  if (gen) return gen.slice(0, 60);
-  if (/wp-content|wp-includes/.test(html)) return 'WordPress';
+  const gens = [...d.querySelectorAll('meta[name="generator"]')].map(m => m.getAttribute('content') || '');
+  if (/wp-content|wp-includes/.test(html)) return 'WordPress' + (gens.find(g => /wpml|polylang|elementor|divi/i.test(g)) ? ' (' + gens.find(g => /wpml|polylang|elementor|divi/i.test(g)).split(/\s/)[0] + ')' : '');
+  if (gens[0]) return gens[0].slice(0, 60);
   if (/\/_next\//.test(html)) return 'Next.js';
   if (/Drupal/i.test(headers['x-generator'] || '') || /drupal-settings-json/.test(html)) return 'Drupal';
   if (/cdn\.shopify|Shopify\./.test(html)) return 'Shopify';
@@ -379,17 +379,23 @@ async function analyze(input, progress = () => {}) {
     try { const u = norm(new URL(a.getAttribute('href'), p.url).href); if (u && sameSite(u, origin) && /^https?:/.test(u)) linkSet.add(u); } catch {}
   }
   const toCheck = [...linkSet].filter(u => { try { return allow(new URL(u).pathname) && !/\.(jpe?g|png|gif|webp|svg|ico|woff2?|css|js)(\?|$)/i.test(u); } catch { return false; } }).slice(0, MAX_LINKS);
-  const rotos = [], endpoints = [];
+  const rotos = [], endpoints = [], noVerificados = [];
   let idx = 0;
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  await Promise.all(Array.from({ length: 3 }, async () => {
     while (idx < toCheck.length) {
       const u = toCheck[idx++];
       let r = await get(u, { method: 'HEAD', readBody: false, timeout: 15000 });
       if ([0, 403, 405, 501].includes(r.status)) r = await get(u, { readBody: false, timeout: 15000 });
-      if (r.status >= 400 || r.status === 0) (ENDPOINT_RE.test(u) || r.status === 400 ? endpoints : rotos).push({ url: u, status: r.status || r.error });
+      // 429/503: el servidor limita la frecuencia; se espera y se reintenta una vez, sin insistir más
+      if ([429, 502, 503, 504].includes(r.status)) { await pause(5000); r = await get(u, { readBody: false, timeout: 20000 }); }
+      if ([429, 502, 503, 504].includes(r.status)) noVerificados.push({ url: u, status: r.status });
+      else if (r.status >= 400 || r.status === 0) (ENDPOINT_RE.test(u) || r.status === 400 ? endpoints : rotos).push({ url: u, status: r.status || r.error });
+      await pause(150);
     }
   }));
-  out.enlaces = { comprobados: toCheck.length, rotos, probablesEndpoints: endpoints, malFormadosEnHome: malFormados, externosComprobados: false };
+  out.enlaces = { comprobados: toCheck.length - noVerificados.length, rotos, probablesEndpoints: endpoints, noVerificados: noVerificados.length, malFormadosEnHome: malFormados, externosComprobados: false };
+  if (noVerificados.length) limites.push(noVerificados.length + ' enlaces no se pudieron verificar porque el servidor limitó la frecuencia (429/503); no se cuentan como rotos.');
 
   // 9) peso aproximado de la home (HEAD de recursos referenciados, parcial)
   progress('peso de recursos');

@@ -39,13 +39,13 @@ async function assertPublic(urlStr) {
 
 // Semáforo por host
 const slots = new Map();
-async function withSlot(host, fn, max = 4) {
+async function withSlot(host, fn, max = 3) {
   let s = slots.get(host);
   if (!s) { s = { n: 0, q: [] }; slots.set(host, s); }
   if (s.n >= max) await new Promise(r => s.q.push(r));
   s.n++;
   try { return await fn(); }
-  finally { s.n--; const nx = s.q.shift(); if (nx) setTimeout(nx, 120); }
+  finally { s.n--; const nx = s.q.shift(); if (nx) setTimeout(nx, 200); }
 }
 
 /**
