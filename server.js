@@ -80,8 +80,8 @@ async function api(req, res, url, user) {
   if (!db.ready()) return send(res, 503, { error: 'Base de datos no disponible: ' + (dbError || 'falta DATABASE_URL') });
 
   if (p === '/estado' && M === 'GET') {
-    const [proyectos, entidades, analisis, crudo] = await Promise.all(['proyectos', 'entidades', 'analisis', 'crudo'].map(c => db.list(c)));
-    return send(res, 200, { usuario: user.n, ia: !!process.env.ANTHROPIC_API_KEY, psi: !!process.env.PSI_KEY, proyectos, entidades,
+    const [proyectos, entidades, analisis, crudo, costes] = await Promise.all(['proyectos', 'entidades', 'analisis', 'crudo', 'costes'].map(c => db.list(c)));
+    return send(res, 200, { usuario: user.n, ia: !!process.env.ANTHROPIC_API_KEY, psi: !!process.env.PSI_KEY, proyectos, entidades, costes, tarifas: app.PRECIO, modelo: process.env.AI_MODEL || 'claude-sonnet-5-5',
       analisis: Object.fromEntries(analisis.map(a => [a.id, a])), crudo: Object.fromEntries(crudo.map(c => [c.id, app.crudoUI(c)])), jobs: app.enCurso() });
   }
   if (p === '/proyectos' && M === 'POST') {

@@ -9,6 +9,17 @@ const AREAS = [
   ['conversion', 'Conversión'], ['blog', 'Blog y contenidos'], ['seo_tecnico', 'SEO técnico'], ['accesibilidad', 'Accesibilidad']];
 const CRITS = ['C01', 'C02', 'C06', 'C03', 'C04', 'C05', 'C07', 'C08', 'C13', 'C14', 'C10', 'C11', 'C09', 'C12'];
 const MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
+// Tarifas en USD (por millón de tokens y por búsqueda). Se pueden ajustar con variables de entorno si cambian.
+const PRECIO = {
+  entrada: +process.env.AI_PRICE_IN || 2, salida: +process.env.AI_PRICE_OUT || 10,
+  cacheLectura: +process.env.AI_PRICE_CACHE_READ || 0.2, cacheEscritura: +process.env.AI_PRICE_CACHE_WRITE || 2.5,
+  busqueda: (+process.env.AI_PRICE_SEARCH_1000 || 10) / 1000,
+};
+function costeDe(u = {}) {
+  const ti = u.input_tokens || 0, to = u.output_tokens || 0, cr = u.cache_read_input_tokens || 0, cw = u.cache_creation_input_tokens || 0, bs = u.server_tool_use?.web_search_requests || 0;
+  const usd = ti / 1e6 * PRECIO.entrada + to / 1e6 * PRECIO.salida + cr / 1e6 * PRECIO.cacheLectura + cw / 1e6 * PRECIO.cacheEscritura + bs * PRECIO.busqueda;
+  return { tokensEntrada: ti + cr + cw, tokensSalida: to, busquedas: bs, usd: Math.round(usd * 1e6) / 1e6 };
+}
 
 const half = x => Math.max(0, Math.min(5, Math.round(x * 2) / 2));
 const n1 = (x, l = 'es') => x == null || isNaN(x) ? '—' : Number(x).toLocaleString(l === 'ca' ? 'ca-ES' : 'es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -60,12 +71,20 @@ async function ejecutar(id, { soloValorar = false } = {}, autor = null) {
     const isObj = proyecto?.objetivoId === id;
     const rub = rubrica(R);
     const prev = await db.get('analisis', id);
-    let ai = null, aiError = null;
+    let ai = null, aiError = null, empresaDatos = null, gastos = [];
     if (process.env.ANTHROPIC_API_KEY) {
-      progreso(id, 'Valorando con Claude (1–3 min)');
-      try { ai = await valorar(e, R, rub, isObj); } catch (err) { aiError = err.message; console.error('IA', err.message); }
+      progreso(id, 'Esperando turno de Claude');
+      await conIA(async () => {
+        llamadas = [];
+        try {
+          progreso(id, 'Valorando con Claude (1–3 min)');
+          try { ai = await valorar(e, R, rub, isObj); } catch (err) { aiError = err.message; console.error('IA', err.message); }
+          if (isObj) { progreso(id, 'Buscando datos de la sociedad en la web'); try { empresaDatos = await empresa(e, R); } catch (err) { console.error('empresa', err.message); } }
+        } finally { gastos = llamadas; llamadas = null; }
+      });
     } else aiError = 'Sin ANTHROPIC_API_KEY: solo reglas automáticas';
     if (!ai) ai = reglas(R, isObj);
+    const coste = { usd: +gastos.reduce((a, c) => a + c.usd, 0).toFixed(6), tokensEntrada: gastos.reduce((a, c) => a + c.tokensEntrada, 0), tokensSalida: gastos.reduce((a, c) => a + c.tokensSalida, 0), busquedas: gastos.reduce((a, c) => a + c.busquedas, 0), llamadas: gastos, modelo: gastos[0]?.modelo || null, tarifas: PRECIO };
     const doc = {
       entidadId: id, fecha: R.fecha.slice(0, 10), metodo: 'motor', redaccion: ai.__reglas ? 'reglas' : 'claude', aviso: aiError,
       metricas: metricas(R),
@@ -80,13 +99,13 @@ async function ejecutar(id, { soloValorar = false } = {}, autor = null) {
       sitemap: (R.sitemaps?.categorias || []).map(c => ({ categoria: c.categoria, idioma: c.idioma, paginas: c.paginas, limpieza: c.limpieza, ejemplos: c.ejemplos })),
     };
     if (isObj) {
-      if (process.env.ANTHROPIC_API_KEY) {
-        progreso(id, 'Buscando datos de la sociedad en la web');
-        try { Object.assign(doc, await empresa(e, R)); } catch (err) { console.error('empresa', err.message); }
-      }
+      if (empresaDatos) Object.assign(doc, empresaDatos);
       for (const k of ['sociedad', 'hitos', 'competidores']) if (!doc[k]?.length && prev?.[k]?.length) doc[k] = prev[k];
     }
+    doc.coste = coste;
     await db.set('analisis', id, doc, autor);
+    // Libro de costes: se conserva aunque se borre la entidad, para que los totales sean reales
+    if (gastos.length) await db.set('costes', id + '-' + Date.now(), { proyectoId: e.proyectoId, entidadId: id, nombre: e.nombre, fecha: new Date().toISOString(), autor, tipo: soloValorar ? 'revalorar' : 'analisis', usd: coste.usd, tokensEntrada: coste.tokensEntrada, tokensSalida: coste.tokensSalida, busquedas: coste.busquedas, modelo: coste.modelo }, autor);
     await db.update('entidades', id, { estado: 'analizada', fecha: doc.fecha, perfil: ai.perfil || e.perfil || null, motivo: null }, autor);
   } catch (err) {
     const prev = await db.get('analisis', id).catch(() => null);
@@ -200,6 +219,12 @@ function reglas(R, isObj) {
   };
 }
 
+// ---------------- registro de costes ----------------
+let llamadas = null; // llamadas a la API del análisis en curso (los análisis con IA se ejecutan de uno en uno, ver colaIA)
+function registrarLlamada(tipo, c) { if (llamadas && c) llamadas.push({ tipo, ...c }); }
+let colaIA = Promise.resolve();
+function conIA(fn) { const p = colaIA.then(fn, fn); colaIA = p.catch(() => {}); return p; }
+
 // ---------------- Claude (API de Anthropic) ----------------
 function parseJson(text) {
   const t = (text || '').trim();
@@ -219,7 +244,7 @@ async function claude(prompt, { maxTokens = 12000, webSearch = false } = {}) {
     if (!r.ok) { const err = new Error('API de Anthropic: ' + (j.error?.message || 'HTTP ' + r.status)); err.status = r.status; throw err; }
     const text = (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     const sources = (j.content || []).filter(b => b.type === 'web_search_tool_result').flatMap(b => (Array.isArray(b.content) ? b.content : []).map(x => x.url)).filter(Boolean);
-    return { text, sources };
+    return { text, sources, coste: { ...costeDe(j.usage), modelo: j.model || MODEL } };
   } finally { clearTimeout(timer); }
 }
 function compact(R) {
@@ -248,7 +273,9 @@ Responde SOLO con un JSON con esta forma:
 
 Datos medidos (JSON):
 ${JSON.stringify(compact(R))}`;
-  const out = parseJson((await claude(prompt)).text);
+  const res = await claude(prompt);
+  registrarLlamada('valoracion', res.coste);
+  const out = parseJson(res.text);
   if (!Array.isArray(out.criterios)) throw new Error('Valoración incompleta');
   return out;
 }
@@ -263,6 +290,7 @@ Campos de sociedad, si existen: razón social, CIF/NIF, constitución, capital s
   let res;
   try { res = await claude(prompt, { maxTokens: 6000, webSearch: true }); }
   catch (err) { if (err.status === 400) res = await claude(prompt + '\n(Sin búsqueda web disponible: responde solo con lo que sepas con seguridad y marca la fuente como «conocimiento general, no verificado».)', { maxTokens: 6000 }); else throw err; }
+  registrarLlamada('empresa', res.coste);
   const out = parseJson(res.text);
   return { sociedad: (out.sociedad || []).slice(0, 14), hitos: (out.hitos || []).slice(0, 14), competidores: (out.competidores || []).slice(0, 8), fuentesWeb: [...new Set(res.sources)].slice(0, 10) };
 }
@@ -276,4 +304,4 @@ function crudoUI(c) {
     blog: r.blog && { url: r.blog.url, title: r.blog.title, h1: r.blog.h1, desc: r.blog.desc, sitemap: r.blog.sitemap && { total: r.blog.sitemap.total }, fechasRecientes: r.blog.fechasRecientes }, limites: r.limites };
 }
 
-module.exports = { encolar, enCurso, limpiarInterrumpidos, crudoUI, rubrica, reglas, metricas, _ejecutar: ejecutar };
+module.exports = { PRECIO, costeDe, encolar, enCurso, limpiarInterrumpidos, crudoUI, rubrica, reglas, metricas, _ejecutar: ejecutar };

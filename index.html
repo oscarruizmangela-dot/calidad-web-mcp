@@ -109,7 +109,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  <section class="card" id="entPanel" aria-labelledby="entH">
   <div class="bar"><h2 id="entH" data-t="entidades">Entidades del proyecto</h2><div class="acts"><button type="button" class="btn sm sec" id="btnAll" data-t="analizarPend">Analizar pendientes</button><button type="button" class="btn sm ghost" id="btnNewProj" data-t="nuevoProyecto">Nuevo proyecto</button><button type="button" class="btn sm ghost" id="btnExport" data-t="exportar">Exportar JSON</button><button type="button" class="btn sm danger" id="btnDelProj" data-t="borrarProyecto">Borrar proyecto</button><label class="btn sm ghost" style="display:inline-flex;align-items:center"><span data-t="importar">Importar JSON</span><input type="file" id="impFile" accept="application/json,.json" class="sr"></label></div></div>
   <div id="sysNote"></div>
-  <div class="scroll"><table class="ents stack" id="entTable"><thead><tr><th data-t="entidad">Entidad</th><th data-t="rol">Rol</th><th data-t="estado">Estado</th><th class="num" data-t="nota">Nota</th><th data-t="metodo">Método</th><th data-t="acciones">Acciones</th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table class="ents stack" id="entTable"><thead><tr><th data-t="entidad">Entidad</th><th data-t="rol">Rol</th><th data-t="estado">Estado</th><th class="num" data-t="nota">Nota</th><th class="num" data-t="costeIA">Coste IA</th><th data-t="metodo">Método</th><th data-t="acciones">Acciones</th></tr></thead><tbody></tbody></table></div>
   <form class="add" id="addForm" autocomplete="off">
    <label class="fld"><span data-t="urlWeb">URL de la web</span><input id="addUrl" type="url" inputmode="url" placeholder="https://www.ejemplo.com" required></label>
    <label class="fld"><span data-t="nombreOpc">Nombre (opcional)</span><input id="addName" type="text" maxlength="60"></label>
@@ -124,6 +124,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   </form>
   <details><summary class="sub" data-t="setupTit">Cómo se conecta el motor de medición</summary><div class="sub" style="padding-top:8px;display:grid;gap:6px" id="setupBody"></div></details>
  </section>
+ <section class="card" id="costPanel" aria-labelledby="costH"><h2 id="costH" data-t="costes">Costes generados</h2><div id="costBody"></div></section>
 
 <style>
 .tabs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:2px}
@@ -206,7 +207,7 @@ const T={
  analizarPend:['Analizar pendientes','Analitzar pendents'],nuevoProyecto:['Nuevo proyecto','Projecte nou'],entidad:['Entidad','Entitat'],rol:['Rol','Rol'],estado:['Estado','Estat'],
  nota:['Nota','Nota'],metodo:['Método','Mètode'],acciones:['Acciones','Accions'],urlWeb:['URL de la web','URL del web'],nombreOpc:['Nombre (opcional)','Nom (opcional)'],
  referencia:['Referencia','Referència'],objetivo:['Objetivo','Objectiu'],anadir:['Añadir','Afegir'],nombreProyecto:['Nombre del proyecto','Nom del projecte'],urlObjetivo:['URL objetivo','URL objectiu'],
- crear:['Crear','Crear'],salir:['Salir','Sortir'],borrarProyecto:['Borrar proyecto','Esborrar projecte'],descargarInforme:['Descargar informe (.md)','Descarregar informe (.md)'],exportar:['Exportar JSON','Exportar JSON'],importar:['Importar JSON','Importar JSON'],cancelar:['Cancelar','Cancel·lar'],setupTit:['Cómo se conecta el motor de medición','Com es connecta el motor de mesurament'],
+ crear:['Crear','Crear'],costes:['Costes generados','Costos generats'],costeIA:['Coste IA','Cost IA'],salir:['Salir','Sortir'],borrarProyecto:['Borrar proyecto','Esborrar projecte'],descargarInforme:['Descargar informe (.md)','Descarregar informe (.md)'],exportar:['Exportar JSON','Exportar JSON'],importar:['Importar JSON','Importar JSON'],cancelar:['Cancelar','Cancel·lar'],setupTit:['Cómo se conecta el motor de medición','Com es connecta el motor de mesurament'],
  analizar:['Analizar','Analitzar'],reanalizar:['Repetir','Repetir'],revalorar:['Revalorar','Revalorar'],hacerObj:['Hacer objetivo','Fer objectiu'],borrar:['Borrar','Esborrar'],seguro:['¿Seguro?','Segur?'],
  e_pendiente:['Pendiente','Pendent'],e_analizando:['Analizando','Analitzant'],e_valorando:['Valorando con IA','Valorant amb IA'],e_analizada:['Analizada','Analitzada'],e_no_accesible:['No accesible','No accessible'],e_error:['Error','Error'],
  m_traspaso:['Navegador + WAVE (16/12/2026)','Navegador + WAVE (16/12/2026)'],m_motor:['Motor + axe-core','Motor + axe-core'],
@@ -291,12 +292,12 @@ function renderEnts(){
   const conf=S.confirm===e.id;
   return `<tr data-id="${esc(e.id)}"><td><b>${isObj?'<span class="star" title="'+esc(t('objetivo'))+'">★ </span>':''}${esc(e.nombre)}</b><br>${link(e.url)}${job?`<div class="prog">${esc(job)}</div>`:''}${e.motivo&&e.estado!=='analizada'?`<div class="sub">${esc(tx(e.motivo))}</div>`:''}</td>
   <td>${esc(isObj?t('objetivo'):t('referencia'))}</td><td>${pEnt(job?'analizando':e.estado)}<div class="sub">${fecha(a?.fecha||e.fecha)}</div></td>
-  <td class="num">${a?`<b style="color:${scoreColor(media(a))}">${nf(media(a),2)}</b>`:'—'}</td><td class="sub">${esc(metodoDe(a))}</td>
+  <td class="num">${a?`<b style="color:${scoreColor(media(a))}">${nf(media(a),2)}</b>`:'—'}</td><td class="num">${usd(costeEnt(e.id))}</td><td class="sub">${esc(metodoDe(a))}</td>
   <td><div class="acts"><button type="button" class="btn sm" data-act="an" ${busy?'disabled':''}>${esc(a?t('reanalizar'):t('analizar'))}</button>
   ${S.crudo[e.id]&&!busy?`<button type="button" class="btn sm sec" data-act="val">${esc(t('revalorar'))}</button>`:''}
   ${isObj?'':`<button type="button" class="btn sm ghost" data-act="obj" ${busy?'disabled':''}>${esc(t('hacerObj'))}</button>`}
   <button type="button" class="btn sm danger" data-act="del" ${busy?'disabled':''}>${esc(conf?t('seguro'):t('borrar'))}</button></div></td></tr>`}).join('')
-  :`<tr><td colspan="6" class="sub">${S.loaded?(L==='ca'?'Encara no hi ha entitats. Afegeix-ne una a sota.':'Aún no hay entidades. Añade una abajo.'):(L==='ca'?'Carregant…':'Cargando…')}</td></tr>`;
+  :`<tr><td colspan="7" class="sub">${S.loaded?(L==='ca'?'Encara no hi ha entitats. Afegeix-ne una a sota.':'Aún no hay entidades. Añade una abajo.'):(L==='ca'?'Carregant…':'Cargando…')}</td></tr>`;
  $('setupBody').innerHTML=(L==='ca'?`<p>Les mesures les fa el motor d'aquest mateix servidor (Render, codi al repositori <b>calidad-web-mcp</b>): robots.txt, sitemaps, unes 14 pàgines, fins a 160 enllaços interns, capçaleres, Observatory, W3C, axe-core i PageSpeed. Les anàlisis corren al servidor: pots tancar la pestanya.</p><p>Redacció de notes i troballes: ${S.ia?'<b>Claude (API d\'Anthropic)</b>':'<b>regles automàtiques</b> (falta ANTHROPIC_API_KEY a Render)'}. Lighthouse: ${S.psi?'amb clau pròpia':'sense clau pròpia (pot fallar per quota)'}.</p><p>No s'eludeixen bloquejos: si un web ho prohibeix a robots.txt o bloqueja bots, queda com a «No accessible». El servei gratuït s'adorm després de 15 minuts sense ús.</p>`:`<p>Las mediciones las hace el motor de este mismo servidor (Render, código en el repositorio <b>calidad-web-mcp</b>): robots.txt, sitemaps, unas 14 páginas, hasta 160 enlaces internos, cabeceras, Observatory, W3C, axe-core y PageSpeed. Los análisis corren en el servidor: puedes cerrar la pestaña.</p><p>Redacción de notas y hallazgos: ${S.ia?'<b>Claude (API de Anthropic)</b>':'<b>reglas automáticas</b> (falta ANTHROPIC_API_KEY en Render)'}. Lighthouse: ${S.psi?'con clave propia':'sin clave propia (puede fallar por cuota)'}.</p><p>No se eluden bloqueos: si una web lo prohíbe en robots.txt o bloquea bots, queda como «No accesible». El servicio gratuito se duerme tras 15 minutos sin uso.</p>`);
  $('userName').textContent=S.user||'';$('btnLogout').hidden=!S.user;
 }
@@ -364,7 +365,7 @@ function pane6(o,a){
  <div class="bars">${ar.map(x=>`<div class="brow"><span>${esc(nm(x))}</span><span class="bt"><i style="width:${(x.v?.nota||0)/5*100}%;background:${scoreColor(x.v?.nota||0)}"></i></span><b class="num" style="text-align:right">${x.v?nf(x.v.nota):'—'}</b><span><span class="pill ${x.v?.fuente==='medicion'?'p-info':'p-mut'}" style="${x.v?.fuente==='medicion'?'':'color:var(--c2)'}">${esc(x.v?.fuente==='medicion'?t('medicion'):t('criterioAn'))}</span>${x.v?.revisado?` <span class="pill p-ok">${t('revisado')}</span>`:''} ${x.v?`<button type="button" class="btn sm ghost" data-edit="${x.id}">${t('editar')}</button>`:''}</span></div>${x.v?`<p class="sub" style="margin:-4px 0 4px">${esc(tx(x.v.motivo))}</p>`:''}`).join('')}</div></div>
  <div class="two"><div class="card"><h3>${t('matriz')}</h3>${matrix(o.id,hs)}<p class="sub">${L==='ca'?'Cada punt és una troballa: clica per veure la fitxa. A dalt a l\'esquerra, el que convé fer primer.':'Cada punto es un hallazgo: pulsa para ver la ficha. Arriba a la izquierda, lo que conviene hacer primero.'}</p></div>
  <div class="card"><h3>${t('plan')}</h3>${PLAZOS.map((p,i)=>{const l=(a?.hallazgos||[]).filter(h=>h.plazo===p).sort((x,y)=>(y.impacto||0)-(x.impacto||0));return l.length?`<div><b>${t(['rapida','corto','estrat'][i])}</b><ol class="sub" style="margin:4px 0 8px;padding-left:20px">${l.map(h=>`<li><button type="button" class="idb" data-det="${esc(o.id)}|${esc(h.id)}">${esc(h.id)}</button> ${esc(tx(h.accion))}</li>`).join('')}</ol></div>`:''}).join('')}
- <div class="acts"><button type="button" class="btn sm sec" id="btnCopyRep">${t('copiarInforme')}</button><button type="button" class="btn sm ghost" id="btnDlRep">${t('descargarInforme')}</button></div></div></div>
+ <div class="acts"><button type="button" class="btn sm sec" id="btnCopyRep">${t('copiarInforme')}</button><button type="button" class="btn sm ghost" id="btnDlRep">${t('descargarInforme')}</button></div>${a?.coste?`<p class="sub">${L==='ca'?'Cost IA d\'aquesta anàlisi: ':'Coste IA de este análisis: '}<b>${usd(a.coste.usd)}</b> · ${(a.coste.tokensEntrada||0).toLocaleString(L==='ca'?'ca-ES':'es-ES')} / ${(a.coste.tokensSalida||0).toLocaleString(L==='ca'?'ca-ES':'es-ES')} tokens · ${a.coste.busquedas||0} ${L==='ca'?'cerques':'búsquedas'}</p>`:''}</div></div>
  <div class="card"><h3>${t('competencia')}</h3>${comp.length?`<div class="scroll"><table class="stack"><thead><tr><th>${t('empresa')}</th><th>${t('tipo')}</th><th>${t('solape')}</th><th>${t('oferta')}</th><th>${t('fuente')}</th></tr></thead><tbody>${comp.map(c=>`<tr><td><b>${esc(c.empresa)}</b></td><td>${esc(tx(c.tipo))}</td><td>${pSol(c.solape)}</td><td>${esc(tx(c.oferta))}</td><td class="sub">${/^https?:/.test(c.fuente||'')?link(c.fuente):esc(c.fuente)}</td></tr>`).join('')}</tbody></table></div><p class="sub">${L==='ca'?'Llista orientativa; el solapament és una estimació.':'Lista orientativa; el solape es una estimación.'}</p>`:'<p class="sub">—</p>'}</div>`;
 }
 function matrix(eid,hs){
@@ -428,7 +429,22 @@ function renderPanes(){
  $('panes').innerHTML=html;
  $('foot').textContent=L==='ca'?'Les notes de les àrees de criteri són judici de Claude (API) sobre dades mesurades; les de mesurament surten d\'una rúbrica fixa. Cada mesura és una sola passada amb eines gratuïtes. Les dades de societat de tercers (empleats, facturació) són estimacions. No s\'envien formularis ni s\'eludeixen bloquejos.':'Las notas de las áreas de criterio son juicio de Claude (API) sobre datos medidos; las de medición salen de una rúbrica fija. Cada medición es una sola pasada con herramientas gratuitas. Los datos de sociedad de terceros (empleados, facturación) son estimaciones. No se envían formularios ni se eluden bloqueos.';
 }
-function renderAll(){renderTop();renderEnts();renderTabs();renderPanes()}
+// ====================== costes ======================
+const usd=v=>v==null?'—':Number(v).toLocaleString(L==='ca'?'ca-ES':'es-ES',{minimumFractionDigits:v<1?3:2,maximumFractionDigits:v<1?3:2})+' $';
+const costesProj=()=>(S.costes||[]).filter(c=>c.proyectoId===S.pid).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
+const costeEnt=id=>{const l=(S.costes||[]).filter(c=>c.entidadId===id);return l.length?l.reduce((a,c)=>a+(+c.usd||0),0):null};
+const sum=l=>l.reduce((a,c)=>a+(+c.usd||0),0);
+function renderCost(){
+ const all=S.costes||[],pr=costesProj();const mes=new Date().toISOString().slice(0,7);
+ const prMes=pr.filter(c=>(c.fecha||'').startsWith(mes)),allMes=all.filter(c=>(c.fecha||'').startsWith(mes));
+ const T2=S.tarifas||{};const ca=L==='ca';
+ const k=[[usd(sum(pr)),ca?'cost IA d\'aquest projecte':'coste IA de este proyecto'],[usd(sum(prMes)),ca?'aquest projecte, aquest mes':'este proyecto, este mes'],[pr.length,ca?'execucions amb IA':'ejecuciones con IA'],[pr.length?usd(sum(pr)/pr.length):'—',ca?'cost mitjà per execució':'coste medio por ejecución'],[usd(sum(allMes)),ca?'tots els projectes, aquest mes':'todos los proyectos, este mes'],[usd(sum(all)),ca?'tots els projectes, total':'todos los proyectos, total']];
+ const tipo=x=>x==='revalorar'?(ca?'Revalorar':'Revalorar'):(ca?'Anàlisi':'Análisis');
+ $('costBody').innerHTML=`<div class="kpis">${k.map(x=>`<div class="kpi"><b>${esc(x[0])}</b><span>${esc(x[1])}</span></div>`).join('')}</div>
+ ${pr.length?`<details><summary class="sub">${ca?'Detall de les últimes execucions':'Detalle de las últimas ejecuciones'}</summary><div class="scroll"><table class="stack"><thead><tr><th>${ca?'Data':'Fecha'}</th><th>${t('entidad')}</th><th>${ca?'Tipus':'Tipo'}</th><th>${ca?'Qui':'Quién'}</th><th class="num">${ca?'Tokens entrada':'Tokens entrada'}</th><th class="num">${ca?'Tokens sortida':'Tokens salida'}</th><th class="num">${ca?'Cerques web':'Búsquedas web'}</th><th class="num">${ca?'Cost':'Coste'}</th></tr></thead><tbody>${pr.slice(0,25).map(c=>`<tr><td>${esc(new Date(c.fecha).toLocaleString(ca?'ca-ES':'es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td>${esc(c.nombre)}</td><td>${esc(tipo(c.tipo))}</td><td>${esc(c.autor||'—')}</td><td class="num">${(c.tokensEntrada||0).toLocaleString(ca?'ca-ES':'es-ES')}</td><td class="num">${(c.tokensSalida||0).toLocaleString(ca?'ca-ES':'es-ES')}</td><td class="num">${c.busquedas||0}</td><td class="num"><b>${usd(c.usd)}</b></td></tr>`).join('')}</tbody></table></div></details>`:`<p class="sub">${ca?'Encara no hi ha cap execució amb IA registrada en aquest projecte. Les dades importades del traspàs no tenen cost.':'Aún no hay ninguna ejecución con IA registrada en este proyecto. Los datos importados del traspaso no tienen coste.'}</p>`}
+ <p class="sub">${ca?`Càlcul fet amb l'ús que retorna l'API d'Anthropic a cada crida i les tarifes públiques del model ${esc(S.modelo||'')}: ${T2.entrada} $ per milió de tokens d'entrada, ${T2.salida} $ per milió de sortida i ${((T2.busqueda||0)*1000)} $ per cada 1.000 cerques web. És una estimació: la factura real és a console.anthropic.com → Usage. Mesures (Render, Observatory, W3C, axe-core) i base de dades (Neon): 0 $, plans gratuïts.`:`Cálculo hecho con el uso que devuelve la API de Anthropic en cada llamada y las tarifas públicas del modelo ${esc(S.modelo||'')}: ${T2.entrada} $ por millón de tokens de entrada, ${T2.salida} $ por millón de salida y ${((T2.busqueda||0)*1000)} $ por cada 1.000 búsquedas web. Es una estimación: la factura real está en console.anthropic.com → Usage. Mediciones (Render, Observatory, W3C, axe-core) y base de datos (Neon): 0 $, planes gratuitos.`}</p>`;
+}
+function renderAll(){renderTop();renderEnts();renderCost();renderTabs();renderPanes()}
 
 // ====================== modal ======================
 let lastFocus=null;
@@ -484,10 +500,10 @@ async function load(){
   const d=await api('/estado');
   S.user=d.usuario;S.ia=d.ia;S.psi=d.psi;
   S.proyectos=Object.fromEntries(d.proyectos.map(p=>[p.id,p]));S.entidades=Object.fromEntries(d.entidades.map(e=>[e.id,e]));
-  S.analisis=d.analisis;S.crudo=d.crudo;S.jobs=d.jobs||{};
+  S.analisis=d.analisis;S.crudo=d.crudo;S.jobs=d.jobs||{};S.costes=d.costes||[];S.tarifas=d.tarifas;S.modelo=d.modelo;
   if(!S.proyectos[S.pid])S.pid=Object.keys(S.proyectos)[0]||null;
   S.loaded=true;if($('sysNote').querySelector('.note.wait'))toast('');hideLogin();
-  if(!$('modal').hidden){renderTop();renderEnts();renderTabs()}else renderAll();
+  if(!$('modal').hidden){renderTop();renderEnts();renderCost();renderTabs()}else renderAll();
  }catch(e){if(!/Sesión/.test(e.message)){S.loaded=true;toast(e.message);renderAll()}}
  clearTimeout(pollTimer);
  const busy=Object.keys(S.jobs).length||Object.values(S.entidades).some(e=>['analizando','valorando'].includes(e.estado));
