@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: calidad-web-mcp
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: MCP_TOKEN
+        generateValue: true
+      - key: PSI_KEY
+        sync: false
